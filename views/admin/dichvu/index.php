@@ -48,9 +48,9 @@ $loaiLabels = [
                         <label class="form-label">Loại dịch vụ <span class="text-danger">*</span></label>
                         <select name="LoaiDV" class="form-select" required>
                             <?php $curLoai = $editDV['LoaiDV'] ?? 'KhamBenh'; ?>
-                            <option value="KhamBenh" <?= $curLoai === 'KhamBenh' ? 'selected' : '' ?>>Khám bệnh (Lễ tân chọn)</option>
-                            <option value="XetNghiem" <?= $curLoai === 'XetNghiem' ? 'selected' : '' ?>>Xét nghiệm (Bác sĩ chỉ định)</option>
-                            <option value="ChanDoanHinhAnh" <?= $curLoai === 'ChanDoanHinhAnh' ? 'selected' : '' ?>>Chẩn đoán hình ảnh (X-quang, Siêu âm...)</option>
+                            <option value="KhamBenh" <?= $curLoai === 'KhamBenh' ? 'selected' : '' ?>>Khám bệnh</option>
+                            <option value="XetNghiem" <?= $curLoai === 'XetNghiem' ? 'selected' : '' ?>>Xét nghiệm</option>
+                            <option value="ChanDoanHinhAnh" <?= $curLoai === 'ChanDoanHinhAnh' ? 'selected' : '' ?>>Chẩn đoán hình ảnh</option>
                         </select>
                     </div>
 
