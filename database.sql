@@ -1,11 +1,3 @@
-CREATE DATABASE IF NOT EXISTS `ql_phongkham` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `ql_phongkham`;
-
-SET NAMES utf8mb4;
-SET FOREIGN_KEY_CHECKS = 0;
-
-DROP TABLE IF EXISTS `hoadon`, `chitiet_donthuoc`, `chitiet_dichvu`, `luotkham`, `thuoc`, `dichvu`, `phongkham`, `benhnhan`, `nguoidung`;
-
 -- 1. Bảng Người dùng
 CREATE TABLE `nguoidung` (
   `MaND` char(10) NOT NULL,
@@ -100,21 +92,25 @@ CREATE TABLE `luotkham` (
   `MaPK` char(10) NOT NULL,
   `MaDV` char(10) NOT NULL,
   `MaBacSi` char(10) DEFAULT NULL,
+  `MaLKTruoc` char(10) DEFAULT NULL,
   PRIMARY KEY (`MaLK`),
   UNIQUE KEY `MaPK` (`MaPK`,`NgayKham`,`SoThuTu`),
   KEY `MaBN` (`MaBN`),
   KEY `MaDV` (`MaDV`),
   KEY `MaBacSi` (`MaBacSi`),
+  KEY `MaLKTruoc` (`MaLKTruoc`),
   CONSTRAINT `luotkham_ibfk_1` FOREIGN KEY (`MaBN`) REFERENCES `benhnhan` (`MaBN`),
   CONSTRAINT `luotkham_ibfk_2` FOREIGN KEY (`MaPK`) REFERENCES `phongkham` (`MaPK`),
   CONSTRAINT `luotkham_ibfk_3` FOREIGN KEY (`MaDV`) REFERENCES `dichvu` (`MaDV`),
   CONSTRAINT `luotkham_ibfk_4` FOREIGN KEY (`MaBacSi`) REFERENCES `nguoidung` (`MaND`),
+  CONSTRAINT `luotkham_ibfk_5` FOREIGN KEY (`MaLKTruoc`) REFERENCES `luotkham` (`MaLK`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `luotkham_chk_1` CHECK (`GiaKham` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `luotkham` (`MaLK`, `NgayKham`, `SoThuTu`, `TrieuChung`, `ChanDoan`, `GiaKham`, `TrangThaiLK`, `MaBN`, `MaPK`, `MaDV`, `MaBacSi`) VALUES
-('LK001', '2026-10-26', 1, 'Triệu chứng mẫu', 'Chẩn đoán mẫu', 150000.00, 'ChoThanhToan', 'BN001', 'PK01', 'DV01', 'ND003'),
-('LK002', '2026-10-26', 2, NULL, NULL, 150000.00, 'ChoKham', 'BN002', 'PK01', 'DV01', NULL);
+INSERT INTO `luotkham` (`MaLK`, `NgayKham`, `SoThuTu`, `TrieuChung`, `ChanDoan`, `GiaKham`, `TrangThaiLK`, `MaBN`, `MaPK`, `MaDV`, `MaBacSi`, `MaLKTruoc`) VALUES
+('LK001', '2026-10-26', 1, 'Triệu chứng mẫu', 'Chẩn đoán mẫu', 150000.00, 'ChoThanhToan', 'BN001', 'PK01', 'DV01', 'ND003', NULL),
+('LK002', '2026-10-26', 2, NULL, NULL, 150000.00, 'ChoKham', 'BN002', 'PK01', 'DV01', NULL, NULL),
+('LK003', '2026-11-02', 1, 'Tái khám theo hẹn', NULL, 150000.00, 'ChoKham', 'BN001', 'PK01', 'DV01', NULL, 'LK001');
 
 -- 7. Bảng Chi tiết dịch vụ 
 CREATE TABLE `chitiet_dichvu` (
@@ -154,6 +150,7 @@ CREATE TABLE `hoadon` (
   `MaHD` char(10) NOT NULL,
   `NgayLap` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `TienKham` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `TienDichVu` decimal(12,2) NOT NULL DEFAULT 0.00,
   `TienThuoc` decimal(12,2) NOT NULL DEFAULT 0.00,
   `TongTien` decimal(12,2) NOT NULL DEFAULT 0.00,
   `TrangThaiTT` enum('ChuaThanhToan','DaThanhToan') NOT NULL DEFAULT 'ChuaThanhToan',
