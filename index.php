@@ -195,7 +195,7 @@ switch ($page) {
             exit;
         }
 
-        // Lấy thông tin tài khoản đang chọn sửa (nếu có)
+        
         $editND = null;
         if (!empty($_GET['edit'])) {
             $stmtEdit = $pdo->prepare("SELECT * FROM nguoidung WHERE MaND = ?");

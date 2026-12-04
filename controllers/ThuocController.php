@@ -24,8 +24,16 @@ class ThuocController {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 $isUpdate   = !empty($_POST['is_update']);
+                $tenThuoc   = trim($_POST['TenThuoc'] ?? '');
+                $donViTinh  = trim($_POST['DonViTinh'] ?? '');
                 $donGia     = (float) ($_POST['DonGiaThuoc'] ?? 0);
                 $soLuongTon = (int) ($_POST['SoLuongTon'] ?? 0);
+
+                if ($tenThuoc === '' || $donViTinh === '') {
+                    $_SESSION['err_msg'] = "Tên thuốc và đơn vị tính không được để trống!";
+                    header("Location: index.php?page=admin_thuoc");
+                    exit;
+                }
 
                 if ($donGia < 0 || $soLuongTon < 0) {
                     $_SESSION['err_msg'] = "Đơn giá và số lượng tồn không được nhỏ hơn 0!";
@@ -34,9 +42,8 @@ class ThuocController {
                 }
 
                 $data = [
-                    ':MaThuoc'     => $isUpdate ? trim($_POST['MaThuoc']) : $this->model->generateNewId(),
-                    ':TenThuoc'    => trim($_POST['TenThuoc']),
-                    ':DonViTinh'   => trim($_POST['DonViTinh']),
+                    ':TenThuoc'    => $tenThuoc,
+                    ':DonViTinh'   => $donViTinh,
                     ':DonGiaThuoc' => $donGia,
                     ':SoLuongTon'  => $soLuongTon,
                     ':HanSuDung'   => $_POST['HanSuDung'],
@@ -44,11 +51,16 @@ class ThuocController {
                 ];
 
                 if ($isUpdate) {
+                    $data[':MaThuoc'] = trim($_POST['MaThuoc']);
                     $this->model->update($data);
                     $_SESSION['success_msg'] = "Cập nhật thông tin thuốc thành công!";
                 } else {
-                    $this->model->create($data);
-                    $_SESSION['success_msg'] = "Thêm mới thuốc vào kho thành công!";
+                    $res = $this->model->create($data);
+                    if ($res['status'] === 'restocked') {
+                        $_SESSION['success_msg'] = "Thuốc đã tồn tại ({$res['MaThuoc']}) — đã cộng thêm {$res['added']} {$donViTinh} vào tồn kho!";
+                    } else {
+                        $_SESSION['success_msg'] = "Thêm mới thuốc {$res['MaThuoc']} vào kho thành công!";
+                    }
                 }
             } catch (PDOException $e) {
                 $_SESSION['err_msg'] = "Lỗi khi lưu thuốc: " . $e->getMessage();
