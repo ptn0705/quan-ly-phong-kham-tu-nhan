@@ -7,7 +7,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        .sidebar { min-width: 240px; max-width: 240px; min-height: 100vh; }
+        .sidebar { min-width: 250px; max-width: 250px; min-height: 100vh; }
         .sidebar .nav-link { color: #adb5bd; padding: 10px 16px; border-radius: 6px; margin-bottom: 4px; }
         .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background-color: #0d6efd; }
     </style>
