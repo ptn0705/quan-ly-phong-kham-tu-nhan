@@ -1,3 +1,6 @@
+<?php
+$currentPage = $_GET['page'] ?? 'admin_dashboard';
+?>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -7,9 +10,26 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        .sidebar { min-width: 250px; max-width: 250px; min-height: 100vh; }
-        .sidebar .nav-link { color: #adb5bd; padding: 10px 16px; border-radius: 6px; margin-bottom: 4px; }
-        .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background-color: #0d6efd; }
+        .sidebar { min-width: 280px; max-width: 280px; min-height: 100vh; }
+        .sidebar .nav-link {
+            color: #adb5bd;
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+        }
+        .sidebar .nav-link i {
+            width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            color: #fff;
+            background-color: #0d6efd;
+        }
     </style>
 </head>
 <body class="bg-light">
@@ -21,21 +41,35 @@
         </a>
         <ul class="nav flex-column flex-grow-1">
             <li class="nav-item">
-                <a href="index.php?page=admin_dashboard" class="nav-link"><i class="bi bi-speedometer2 me-2"></i>Tổng quan</a>
+                <a href="index.php?page=admin_dashboard" class="nav-link <?= $currentPage === 'admin_dashboard' ? 'active' : '' ?>">
+                    <i class="bi bi-speedometer2"></i>
+                    <span>Tổng quan</span>
+                </a>
             </li>
             <li class="nav-item">
-                <a href="index.php?page=admin_nguoidung" class="nav-link"><i class="bi bi-person-gear me-2"></i>Tài khoản & Phân quyền</a>
+                <a href="index.php?page=admin_nguoidung" class="nav-link <?= $currentPage === 'admin_nguoidung' ? 'active' : '' ?>">
+                    <i class="bi bi-person-gear"></i>
+                    <span>Tài khoản & Phân quyền</span>
+                </a>
             </li>
             <li class="nav-item">
-                <a href="index.php?page=admin_dichvu" class="nav-link"><i class="bi bi-person-gear me-2"></i>Quản lý dịch vụ</a>
+                <a href="index.php?page=admin_dichvu" class="nav-link <?= $currentPage === 'admin_dichvu' ? 'active' : '' ?>">
+                    <i class="bi bi-clipboard2-pulse"></i>
+                    <span>Quản lý dịch vụ</span>
+                </a>
             </li>
-             <li class="nav-item">
-                <a href="index.php?page=admin_phongkham" class="nav-link"><i class="bi bi-person-gear me-2"></i>Quản lý phòng khám bệnh</a>
+            <li class="nav-item">
+                <a href="index.php?page=admin_phongkham" class="nav-link <?= $currentPage === 'admin_phongkham' ? 'active' : '' ?>">
+                    <i class="bi bi-door-open"></i>
+                    <span>Quản lý phòng khám bệnh</span>
+                </a>
             </li>
-             <li class="nav-item">
-                <a href="index.php?page=admin_thuoc" class="nav-link"><i class="bi bi-person-gear me-2"></i>Quản lý thuốc</a>
+            <li class="nav-item">
+                <a href="index.php?page=admin_thuoc" class="nav-link <?= $currentPage === 'admin_thuoc' ? 'active' : '' ?>">
+                    <i class="bi bi-capsule"></i>
+                    <span>Quản lý thuốc</span>
+                </a>
             </li>
-
         </ul>
         <div class="border-top pt-3">
             <a href="index.php?page=benhnhan" class="btn btn-outline-light btn-sm w-100 mb-2">
