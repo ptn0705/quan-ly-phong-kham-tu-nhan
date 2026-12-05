@@ -13,7 +13,6 @@ if ($page === 'logout') {
     exit;
 }
 
-
 if ($page === 'login') {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $username = trim($_POST['username'] ?? '');
@@ -47,12 +46,10 @@ if ($page === 'login') {
     exit;
 }
 
-
 if (!isset($_SESSION['user'])) {
     header('Location: index.php?page=login');
     exit;
 }
-
 
 $role = $_SESSION['user']['VaiTro'] ?? '';
 $permissions = [
@@ -66,8 +63,13 @@ $permissions = [
     'admin_thuoc'     => ['QuanTriVien'],
 ];
 
-
-
+if (isset($permissions[$page]) && !in_array($role, $permissions[$page])) {
+    http_response_code(403);
+    die('<div style="font-family:sans-serif;text-align:center;margin-top:50px;">
+            <h3 style="color:red;">403 - Bạn không có quyền truy cập trang này!</h3>
+            <a href="javascript:history.back()">Quay lại trang trước</a>
+         </div>');
+}
 
 switch ($page) {
     case 'admin_dichvu':
@@ -83,9 +85,9 @@ switch ($page) {
         } else {
             $controller->index();
         }
-         break;
+        break;
 
-         case 'admin_phongkham':
+    case 'admin_phongkham':
         require_once 'controllers/PhongKhamController.php';
         $controller = new PhongKhamController($pdo);
         $action = $_GET['action'] ?? 'index';
@@ -147,6 +149,8 @@ switch ($page) {
         break;
 
     case 'admin_nguoidung':
+        $currentUserId = $_SESSION['user']['MaND'] ?? '';
+
         // Xử lý Thêm mới / Cập nhật & Phân quyền
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $isUpdate = !empty($_POST['is_update']);
@@ -165,6 +169,7 @@ switch ($page) {
                         $stmt = $pdo->prepare("UPDATE nguoidung SET HoTen = ?, VaiTro = ?, SoDienThoai = ? WHERE MaND = ?");
                         $stmt->execute([$hoTen, $vaiTro, $sdt, $maND]);
                     }
+                    $_SESSION['success_msg'] = "Cập nhật thông tin tài khoản ($maND) thành công!";
                 } else {
                     $tenDN = trim($_POST['TenDangNhap']);
                     $stmtMax = $pdo->query("SELECT COALESCE(MAX(CAST(SUBSTRING(MaND, 3) AS UNSIGNED)), 0) + 1 FROM nguoidung");
@@ -172,6 +177,7 @@ switch ($page) {
 
                     $stmt = $pdo->prepare("INSERT INTO nguoidung (MaND, TenDangNhap, MatKhau, HoTen, VaiTro, SoDienThoai, TrangThai) VALUES (?, ?, ?, ?, ?, ?, 1)");
                     $stmt->execute([$maND, $tenDN, $matKhau ?: '123456', $hoTen, $vaiTro, $sdt]);
+                    $_SESSION['success_msg'] = "Tạo tài khoản mới ($maND) thành công!";
                 }
             } catch (PDOException $e) {
                 $_SESSION['err_msg'] = "Lỗi: Tên đăng nhập đã tồn tại hoặc dữ liệu không hợp lệ!";
@@ -183,13 +189,36 @@ switch ($page) {
 
         // Xử lý Khóa / Mở khóa tài khoản
         if (!empty($_GET['toggle'])) {
-            $stmt = $pdo->prepare("UPDATE nguoidung SET TrangThai = 1 - TrangThai WHERE MaND = ?");
-            $stmt->execute([$_GET['toggle']]);
+            $maND = trim($_GET['toggle']);
+            if ($maND === $currentUserId) {
+                $_SESSION['err_msg'] = "Không thể tự khóa tài khoản quản trị đang đăng nhập!";
+            } else {
+                $stmt = $pdo->prepare("UPDATE nguoidung SET TrangThai = 1 - TrangThai WHERE MaND = ?");
+                $stmt->execute([$maND]);
+                $_SESSION['success_msg'] = "Đã cập nhật trạng thái tài khoản ($maND)!";
+            }
             header("Location: index.php?page=admin_nguoidung");
             exit;
         }
 
-        
+        // Xử lý Xóa tài khoản nhân viên
+        if (!empty($_GET['delete'])) {
+            $maND = trim($_GET['delete']);
+            if ($maND === $currentUserId) {
+                $_SESSION['err_msg'] = "Không thể xóa tài khoản quản trị đang đăng nhập!";
+            } else {
+                try {
+                    $stmt = $pdo->prepare("DELETE FROM nguoidung WHERE MaND = ?");
+                    $stmt->execute([$maND]);
+                    $_SESSION['success_msg'] = "Đã xóa tài khoản ($maND) khỏi hệ thống!";
+                } catch (PDOException $e) {
+                    $_SESSION['err_msg'] = "Không thể xóa nhân viên đã có lịch sử khám bệnh hoặc lập hóa đơn. Vui lòng dùng nút Khóa!";
+                }
+            }
+            header("Location: index.php?page=admin_nguoidung");
+            exit;
+        }
+
         $editND = null;
         if (!empty($_GET['edit'])) {
             $stmtEdit = $pdo->prepare("SELECT * FROM nguoidung WHERE MaND = ?");

@@ -72,7 +72,9 @@ $currentPage = $_GET['page'] ?? 'admin_dashboard';
             </li>
         </ul>
         <div class="border-top pt-3">
-           
+            <a href="index.php?page=benhnhan" class="btn btn-outline-light btn-sm w-100 mb-2">
+                <i class="bi bi-arrow-left-right me-1"></i>Sang giao diện NV
+            </a>
             <a href="index.php?page=logout" class="btn btn-danger btn-sm w-100">
                 <i class="bi bi-box-arrow-right me-1"></i>Đăng xuất
             </a>

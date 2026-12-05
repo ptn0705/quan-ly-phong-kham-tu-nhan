@@ -2,6 +2,10 @@
 $pageTitle = "Quản lý Tài khoản & Phân quyền";
 require_once __DIR__ . '/../layouts/admin_header.php';
 
+$editND      = $editND ?? null;
+$dsNguoiDung = $dsNguoiDung ?? [];
+$currentMaND = $_SESSION['user']['MaND'] ?? '';
+
 $roles = [
     'QuanTriVien'  => 'Quản trị viên',
     'LeTan'        => 'Lễ tân',
@@ -9,6 +13,13 @@ $roles = [
     'ThuNgan'      => 'Thu ngân'
 ];
 ?>
+
+<?php if (!empty($_SESSION['success_msg'])): ?>
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <?= htmlspecialchars($_SESSION['success_msg']); unset($_SESSION['success_msg']); ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+<?php endif; ?>
 
 <div class="row g-4">
     <!-- Form Thêm / Sửa & Phân quyền -->
@@ -106,11 +117,18 @@ $roles = [
                             <td>
                                 <?= $nd['TrangThai'] ? '<span class="badge bg-success">Hoạt động</span>' : '<span class="badge bg-danger">Đã khóa</span>' ?>
                             </td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
                                 <a href="index.php?page=admin_nguoidung&edit=<?= urlencode($nd['MaND']) ?>" class="btn btn-sm btn-warning">Sửa / Quyền</a>
                                 <a href="index.php?page=admin_nguoidung&toggle=<?= urlencode($nd['MaND']) ?>" class="btn btn-sm btn-outline-secondary">
                                     <?= $nd['TrangThai'] ? 'Khóa' : 'Mở' ?>
                                 </a>
+                                <?php if ($nd['MaND'] !== $currentMaND): ?>
+                                    <a href="index.php?page=admin_nguoidung&delete=<?= urlencode($nd['MaND']) ?>"
+                                       class="btn btn-sm btn-danger"
+                                       onclick="return confirm('Bạn có chắc muốn xóa vĩnh viễn tài khoản <?= htmlspecialchars($nd['TenDangNhap']) ?> không?');">
+                                        Xóa
+                                    </a>
+                                <?php endif; ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>
