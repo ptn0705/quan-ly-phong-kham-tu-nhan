@@ -21,6 +21,16 @@ class ThuocModel {
         return $stmt->fetchAll();
     }
 
+    // Lấy danh sách thuốc còn tồn và còn hạn dùng cho Bác sĩ kê đơn (ưu tiên lô hết hạn trước - FEFO)
+    public function getAvailableForPrescription() {
+        $sql = "SELECT * FROM thuoc
+                WHERE SoLuongTon > 0
+                  AND HanSuDung >= CURDATE()
+                ORDER BY TenThuoc ASC, HanSuDung ASC";
+        $stmt = $this->conn->query($sql);
+        return $stmt->fetchAll();
+    }
+
     public function getById($maThuoc) {
         $stmt = $this->conn->prepare("SELECT * FROM thuoc WHERE MaThuoc = ?");
         $stmt->execute([$maThuoc]);
@@ -33,21 +43,23 @@ class ThuocModel {
         return 'TH' . str_pad($next, 3, '0', STR_PAD_LEFT);
     }
 
-    // Tìm thuốc trùng Tên + Đơn vị tính (không phân biệt hoa thường, khoảng trắng thừa)
-    public function findByNameAndUnit($tenThuoc, $donViTinh) {
+    // Kiểm tra trùng đồng thời 3 điều kiện: Tên thuốc + Đơn vị tính + Hạn sử dụng
+    public function findMatchingBatch($tenThuoc, $donViTinh, $hanSuDung) {
         $sql = "SELECT * FROM thuoc
                 WHERE LOWER(TRIM(TenThuoc)) = LOWER(TRIM(:TenThuoc))
                   AND LOWER(TRIM(DonViTinh)) = LOWER(TRIM(:DonViTinh))
+                  AND HanSuDung = :HanSuDung
                 LIMIT 1";
         $stmt = $this->conn->prepare($sql);
         $stmt->execute([
             ':TenThuoc'  => $tenThuoc,
-            ':DonViTinh' => $donViTinh
+            ':DonViTinh' => $donViTinh,
+            ':HanSuDung' => $hanSuDung
         ]);
         return $stmt->fetch();
     }
 
-    // Thêm thuốc mới hoặc tự động cộng dồn tồn kho nếu đã có sẵn
+    // Cộng dồn nếu cùng tên + cùng ĐVT + cùng HSD; tạo mã mới nếu khác HSD
     public function create($data) {
         $tenThuoc    = trim($data[':TenThuoc'] ?? $data['TenThuoc'] ?? '');
         $donViTinh   = trim($data[':DonViTinh'] ?? $data['DonViTinh'] ?? '');
@@ -56,20 +68,19 @@ class ThuocModel {
         $hanSuDung   = $data[':HanSuDung'] ?? $data['HanSuDung'] ?? null;
         $cachDung    = trim($data[':CachDung'] ?? $data['CachDung'] ?? '');
 
-        $existing = $this->findByNameAndUnit($tenThuoc, $donViTinh);
+        $existing = $this->findMatchingBatch($tenThuoc, $donViTinh, $hanSuDung);
 
+        // Trường hợp 1: Cùng tên, cùng đơn vị tính, cùng hạn dùng -> Cộng dồn vào dòng cũ
         if ($existing) {
             $sqlUpd = "UPDATE thuoc
                        SET SoLuongTon  = SoLuongTon + :SoLuongThem,
                            DonGiaThuoc = :DonGiaThuoc,
-                           HanSuDung   = :HanSuDung,
                            CachDung    = COALESCE(NULLIF(:CachDung, ''), CachDung)
                        WHERE MaThuoc   = :MaThuoc";
             $stmtUpd = $this->conn->prepare($sqlUpd);
             $stmtUpd->execute([
                 ':SoLuongThem' => $soLuongTon,
                 ':DonGiaThuoc' => $donGiaThuoc,
-                ':HanSuDung'   => $hanSuDung,
                 ':CachDung'    => $cachDung,
                 ':MaThuoc'     => $existing['MaThuoc']
             ]);
@@ -81,11 +92,8 @@ class ThuocModel {
             ];
         }
 
-        $maThuoc = trim($data[':MaThuoc'] ?? $data['MaThuoc'] ?? '');
-        if ($maThuoc === '') {
-            $maThuoc = $this->generateNewId();
-        }
-
+        // Trường hợp 2: Khác hạn dùng (hoặc thuốc mới) -> Tạo dòng mới với mã mới
+        $maThuoc = $this->generateNewId();
         $sqlIns = "INSERT INTO thuoc (MaThuoc, TenThuoc, DonViTinh, DonGiaThuoc, SoLuongTon, HanSuDung, CachDung)
                    VALUES (:MaThuoc, :TenThuoc, :DonViTinh, :DonGiaThuoc, :SoLuongTon, :HanSuDung, :CachDung)";
         $stmtIns = $this->conn->prepare($sqlIns);
