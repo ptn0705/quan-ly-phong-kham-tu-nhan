@@ -1,5 +1,5 @@
 <?php
-$pageTitle = 'Quản lý Phòng khám';
+$pageTitle = 'Quản lý Phòng khám bệnh';
 require_once __DIR__ . '/../../layouts/admin_header.php';
 ?>
 
@@ -22,7 +22,7 @@ require_once __DIR__ . '/../../layouts/admin_header.php';
     <div class="col-md-4">
         <div class="card shadow-sm border-0">
             <div class="card-header bg-white fw-bold">
-                <?= $editPK ? 'Cập nhật Phòng khám (' . htmlspecialchars($editPK['MaPK']) . ')' : 'Thêm Phòng khám mới' ?>
+                <?= $editPK ? 'Cập nhật Phòng khám bệnh (' . htmlspecialchars($editPK['MaPK']) . ')' : 'Thêm Phòng khám bệnh mới' ?>
             </div>
             <div class="card-body">
                 <form method="POST" action="index.php?page=admin_phongkham&action=save">
@@ -32,7 +32,7 @@ require_once __DIR__ . '/../../layouts/admin_header.php';
                     <?php endif; ?>
 
                     <div class="mb-3">
-                        <label class="form-label">Tên phòng khám <span class="text-danger">*</span></label>
+                        <label class="form-label">Tên phòng khám bệnh <span class="text-danger">*</span></label>
                         <input type="text" name="TenPK" class="form-control" required
                                placeholder=""
                                value="<?= htmlspecialchars($editPK['TenPK'] ?? '') ?>">
@@ -46,7 +46,7 @@ require_once __DIR__ . '/../../layouts/admin_header.php';
 
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary flex-grow-1">
-                            <?= $editPK ? 'Lưu thay đổi' : 'Thêm phòng khám' ?>
+                            <?= $editPK ? 'Lưu thay đổi' : 'Thêm phòng khám bệnh' ?>
                         </button>
                         <?php if ($editPK): ?>
                             <a href="index.php?page=admin_phongkham" class="btn btn-secondary">Hủy</a>
@@ -61,7 +61,7 @@ require_once __DIR__ . '/../../layouts/admin_header.php';
     <div class="col-md-8">
         <div class="card shadow-sm border-0">
             <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span class="fw-bold">Danh sách Phòng khám (<?= count($dsPhongKham) ?>)</span>
+                <span class="fw-bold">Danh sách Phòng khám bệnh (<?= count($dsPhongKham) ?>)</span>
                 <form method="GET" action="index.php" class="d-flex gap-2">
                     <input type="hidden" name="page" value="admin_phongkham">
                     <input type="text" name="keyword" class="form-control form-control-sm" placeholder="Tìm mã / tên phòng..."
@@ -74,14 +74,14 @@ require_once __DIR__ . '/../../layouts/admin_header.php';
                     <thead class="table-light">
                         <tr>
                             <th>Mã</th>
-                            <th>Tên phòng khám</th>
+                            <th>Tên phòng khám bệnh</th>
                             <th>Mô tả</th>
                             <th class="text-end">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($dsPhongKham)): ?>
-                            <tr><td colspan="4" class="text-center text-muted py-3">Chưa có phòng khám nào.</td></tr>
+                            <tr><td colspan="4" class="text-center text-muted py-3">Chưa có phòng khám bệnh nào.</td></tr>
                         <?php else: ?>
                             <?php foreach ($dsPhongKham as $pk): ?>
                                 <tr>
