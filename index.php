@@ -66,13 +66,7 @@ $permissions = [
     'admin_thuoc'     => ['QuanTriVien'],
 ];
 
-if (isset($permissions[$page]) && !in_array($role, $permissions[$page])) {
-    http_response_code(403);
-    die('<div style="font-family:sans-serif;text-align:center;margin-top:50px;">
-            <h3 style="color:red;">403 - Bạn không có quyền truy cập trang này!</h3>
-            <a href="javascript:history.back()">Quay lại trang trước</a>
-         </div>');
-}
+
 
 
 switch ($page) {
