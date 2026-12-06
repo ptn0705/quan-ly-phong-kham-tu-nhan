@@ -9,7 +9,7 @@ class LuotKhamModel {
     // Lấy danh sách lượt khám theo ngày, phòng khám, trạng thái và từ khóa
     public function getAll($ngayKham = '', $maPK = '', $trangThai = '', $keyword = '') {
         $sql = "SELECT lk.*,
-                       bn.HoTen AS TenBenhNhan,
+                       bn.HoTenBN AS TenBenhNhan,
                        bn.SoDienThoai AS SdtBenhNhan,
                        pk.TenPK,
                        nd.HoTen AS TenBacSi,
@@ -35,7 +35,7 @@ class LuotKhamModel {
             $params[':trangThai'] = $trangThai;
         }
         if ($keyword !== '') {
-            $sql .= " AND (lk.MaLK LIKE :kw OR bn.MaBN LIKE :kw OR bn.HoTen LIKE :kw OR bn.SoDienThoai LIKE :kw)";
+            $sql .= " AND (lk.MaLK LIKE :kw OR bn.MaBN LIKE :kw OR bn.HoTenBN LIKE :kw OR bn.SoDienThoai LIKE :kw)";
             $params[':kw'] = "%$keyword%";
         }
 
@@ -48,7 +48,7 @@ class LuotKhamModel {
     // Lấy chi tiết 1 lượt khám
     public function getById($maLK) {
         $sql = "SELECT lk.*,
-                       bn.HoTen AS TenBenhNhan,
+                       bn.HoTenBN AS TenBenhNhan,
                        bn.GioiTinh,
                        bn.NgaySinh,
                        bn.SoDienThoai AS SdtBenhNhan,
