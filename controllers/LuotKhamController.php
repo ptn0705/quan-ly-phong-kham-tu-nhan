@@ -1,0 +1,209 @@
+<?php
+require_once __DIR__ . '/../models/LuotKhamModel.php';
+
+class LuotKhamController {
+    private $model;
+
+    public function __construct($db) {
+        $this->model = new LuotKhamModel($db);
+    }
+
+    // Danh sách lượt khám & Form tiếp nhận (Lễ tân)
+    public function index() {
+        $ngayKham  = $_GET['ngay'] ?? date('Y-m-d');
+        $maPK      = $_GET['mapk'] ?? '';
+        $trangThai = $_GET['trangthai'] ?? '';
+        $keyword   = trim($_GET['keyword'] ?? '');
+        $selectedMaBN = trim($_GET['mabn'] ?? '');
+
+        $dsLuotKham  = $this->model->getAll($ngayKham, $maPK, $trangThai, $keyword);
+        $dsBenhNhan  = $this->model->getDanhSachBenhNhan();
+        $dsPhongKham = $this->model->getDanhSachPhongKham();
+        $dsBacSi     = $this->model->getDanhSachBacSi();
+        $dsDichVuKham = $this->model->getDichVuKhamLamSang();
+        $dsLuotTruoc = ($selectedMaBN !== '') ? $this->model->getPreviousVisits($selectedMaBN) : [];
+
+        require_once __DIR__ . '/../views/user/luotkham/index.php';
+    }
+
+    // Lễ tân tạo lượt khám mới
+    public function create() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            try {
+                $maBN = trim($_POST['MaBN'] ?? '');
+                $maPK = trim($_POST['MaPK'] ?? '');
+                $maDV = trim($_POST['MaDV'] ?? '');
+
+                if ($maBN === '' || $maPK === '' || $maDV === '') {
+                    $_SESSION['err_msg'] = "Vui lòng chọn đầy đủ Bệnh nhân, Phòng khám bệnh và Dịch vụ khám!";
+                    header("Location: index.php?page=luotkham");
+                    exit;
+                }
+
+                $res = $this->model->create([
+                    'MaBN'       => $maBN,
+                    'MaPK'       => $maPK,
+                    'MaBacSi'    => $_POST['MaBacSi'] ?? '',
+                    'MaDV'       => $maDV,
+                    'MaLKTruoc'  => $_POST['MaLKTruoc'] ?? '',
+                    'NgayKham'   => $_POST['NgayKham'] ?? date('Y-m-d'),
+                    'TrieuChung' => $_POST['TrieuChung'] ?? ''
+                ]);
+
+                $_SESSION['success_msg'] = "Tiếp nhận thành công ({$res['MaLK']}) — Số thứ tự khám: #{$res['SoThuTu']}!";
+            } catch (PDOException $e) {
+                $_SESSION['err_msg'] = "Lỗi khi tiếp nhận lượt khám: " . $e->getMessage();
+            }
+        }
+        header("Location: index.php?page=luotkham");
+        exit;
+    }
+
+    // Hủy lượt khám đang chờ
+    public function cancel() {
+        $id = trim($_GET['id'] ?? '');
+        if ($id !== '') {
+            $lk = $this->model->getById($id);
+            if ($lk && $lk['TrangThai'] === 'ChoKham') {
+                $this->model->updateStatus($id, 'Huy');
+                $_SESSION['success_msg'] = "Đã hủy lượt khám ($id)!";
+            } else {
+                $_SESSION['err_msg'] = "Chỉ có thể hủy lượt khám đang ở trạng thái Chờ khám!";
+            }
+        }
+        header("Location: index.php?page=luotkham");
+        exit;
+    }
+
+    // Màn hình Khám bệnh & Kê đơn cho Bác sĩ
+    public function kham() {
+        $id = trim($_GET['id'] ?? '');
+        $lk = $this->model->getById($id);
+
+        if (!$lk) {
+            $_SESSION['err_msg'] = "Không tìm thấy thông tin lượt khám!";
+            header("Location: index.php?page=luotkham");
+            exit;
+        }
+
+        // Tự động chuyển trạng thái từ Chờ khám -> Đang khám khi Bác sĩ mở phiếu
+        if (($_SESSION['user']['VaiTro'] ?? '') === 'BacSi' && $lk['TrangThai'] === 'ChoKham') {
+            $maBacSi = $_SESSION['user']['MaND'] ?? '';
+            $this->model->updateKhamBenh($id, $maBacSi, $lk['TrieuChung'], $lk['ChanDoan'] ?? '', $lk['LoiDan'] ?? '', 'DangKham');
+            $lk = $this->model->getById($id);
+        }
+
+        $dsCanLamSang   = $this->model->getDichVuCanLamSang();
+        $chiTietDichVu  = $this->model->getChiTietDichVu($id);
+        $donThuoc       = $this->model->getDonThuocByMaLK($id);
+        $chiTietThuoc   = $donThuoc ? $this->model->getChiTietDonThuoc($donThuoc['MaDT']) : [];
+        $dsThuocKhaDung = $this->model->getThuocKhaDungFEFO();
+        $luotKhamTruoc  = !empty($lk['MaLKTruoc']) ? $this->model->getById($lk['MaLKTruoc']) : null;
+
+        require_once __DIR__ . '/../views/user/luotkham/kham.php';
+    }
+
+    // Lưu kết quả khám lâm sàng
+    public function saveKham() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $maLK      = trim($_POST['MaLK'] ?? '');
+            $maBacSi   = $_SESSION['user']['MaND'] ?? '';
+            $trieuChung = $_POST['TrieuChung'] ?? '';
+            $chanDoan  = $_POST['ChanDoan'] ?? '';
+            $loiDan    = $_POST['LoiDan'] ?? '';
+            $trangThai = $_POST['TrangThai'] ?? 'DangKham';
+
+            if ($trangThai === 'HoanThanh' && trim($chanDoan) === '') {
+                $_SESSION['err_msg'] = "Vui lòng nhập Chẩn đoán trước khi hoàn thành lượt khám!";
+                header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($maLK));
+                exit;
+            }
+
+            $this->model->updateKhamBenh($maLK, $maBacSi, $trieuChung, $chanDoan, $loiDan, $trangThai);
+            $_SESSION['success_msg'] = ($trangThai === 'HoanThanh')
+                ? "Đã hoàn thành lượt khám ($maLK) — Chuyển sang Thu ngân thanh toán!"
+                : "Đã lưu thông tin khám lâm sàng!";
+        }
+        header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($_POST['MaLK'] ?? ''));
+        exit;
+    }
+
+    // Thêm chỉ định dịch vụ cận lâm sàng
+    public function addDichVu() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $maLK    = trim($_POST['MaLK'] ?? '');
+            $maDV    = trim($_POST['MaDV'] ?? '');
+            $soLuong = max(1, (int)($_POST['SoLuong'] ?? 1));
+
+            if ($maLK !== '' && $maDV !== '') {
+                $this->model->addChiTietDichVu($maLK, $maDV, $soLuong);
+                $_SESSION['success_msg'] = "Đã thêm chỉ định dịch vụ cận lâm sàng!";
+            }
+        }
+        header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($_POST['MaLK'] ?? ''));
+        exit;
+    }
+
+    // Cập nhật kết quả cận lâm sàng
+    public function saveKetQuaDV() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $maLK   = trim($_POST['MaLK'] ?? '');
+            $maDV   = trim($_POST['MaDV'] ?? '');
+            $ketQua = $_POST['KetQua'] ?? '';
+
+            $this->model->updateKetQuaDichVu($maLK, $maDV, $ketQua);
+            $_SESSION['success_msg'] = "Đã cập nhật kết quả cận lâm sàng!";
+        }
+        header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($_POST['MaLK'] ?? ''));
+        exit;
+    }
+
+    // Xóa dịch vụ cận lâm sàng
+    public function deleteDichVu() {
+        $maLK = trim($_GET['id'] ?? '');
+        $maDV = trim($_GET['madv'] ?? '');
+        if ($maLK !== '' && $maDV !== '') {
+            $this->model->deleteChiTietDichVu($maLK, $maDV);
+            $_SESSION['success_msg'] = "Đã xóa dịch vụ cận lâm sàng khỏi phiếu khám!";
+        }
+        header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($maLK));
+        exit;
+    }
+
+    // Kê thêm thuốc vào đơn
+    public function addThuoc() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $maLK     = trim($_POST['MaLK'] ?? '');
+            $maThuoc  = trim($_POST['MaThuoc'] ?? '');
+            $soLuong  = (int)($_POST['SoLuong'] ?? 1);
+            $lieuDung = $_POST['LieuDung'] ?? '';
+
+            try {
+                $this->model->addThuocVaoDon($maLK, $maThuoc, $soLuong, $lieuDung);
+                $_SESSION['success_msg'] = "Đã kê thuốc vào đơn và trừ tồn kho!";
+            } catch (Exception $e) {
+                $_SESSION['err_msg'] = $e->getMessage();
+            }
+        }
+        header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($_POST['MaLK'] ?? ''));
+        exit;
+    }
+
+    // Xóa thuốc khỏi đơn (hoàn tồn kho)
+    public function deleteThuoc() {
+        $maLK    = trim($_GET['id'] ?? '');
+        $maDT    = trim($_GET['madt'] ?? '');
+        $maThuoc = trim($_GET['mathuoc'] ?? '');
+
+        if ($maDT !== '' && $maThuoc !== '') {
+            try {
+                $this->model->removeThuocKhoiDon($maDT, $maThuoc);
+                $_SESSION['success_msg'] = "Đã xóa thuốc khỏi đơn và hoàn trả tồn kho!";
+            } catch (Exception $e) {
+                $_SESSION['err_msg'] = "Lỗi khi xóa thuốc khỏi đơn: " . $e->getMessage();
+            }
+        }
+        header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($maLK));
+        exit;
+    }
+}

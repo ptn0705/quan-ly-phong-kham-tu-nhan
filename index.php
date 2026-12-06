@@ -127,10 +127,30 @@ switch ($page) {
         break;
 
     case 'luotkham':
-        $pageTitle = 'Danh sách Lượt khám';
-        require_once 'views/layouts/user_header.php';
-        echo '<div class="alert alert-info">Chức năng Quản lý Lượt khám đang được hoàn thiện.</div>';
-        require_once 'views/layouts/user_footer.php';
+        require_once 'controllers/LuotKhamController.php';
+        $controller = new LuotKhamController($pdo);
+        $action = $_GET['action'] ?? 'index';
+        if ($action === 'create') {
+            $controller->create();
+        } elseif ($action === 'cancel') {
+            $controller->cancel();
+        } elseif ($action === 'kham') {
+            $controller->kham();
+        } elseif ($action === 'save_kham') {
+            $controller->saveKham();
+        } elseif ($action === 'add_dv') {
+            $controller->addDichVu();
+        } elseif ($action === 'save_kq_dv') {
+            $controller->saveKetQuaDV();
+        } elseif ($action === 'del_dv') {
+            $controller->deleteDichVu();
+        } elseif ($action === 'add_thuoc') {
+            $controller->addThuoc();
+        } elseif ($action === 'del_thuoc') {
+            $controller->deleteThuoc();
+        } else {
+            $controller->index();
+        }
         break;
 
     case 'hoadon':
