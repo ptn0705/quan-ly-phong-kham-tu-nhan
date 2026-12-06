@@ -46,7 +46,7 @@ $canEdit  = ($isBacSi && !$isLocked);
             <div class="col-md-4"><strong>Bệnh nhân:</strong> <?= htmlspecialchars($lk['TenBenhNhan'] ?? '') ?> (<?= htmlspecialchars($lk['MaBN'] ?? '') ?>)</div>
             <div class="col-md-4"><strong>Giới tính / Ngày sinh:</strong> <?= htmlspecialchars(($lk['GioiTinh'] ?? '') . ' - ' . ($lk['NgaySinh'] ?? '')) ?></div>
             <div class="col-md-4"><strong>SĐT:</strong> <?= htmlspecialchars($lk['SdtBenhNhan'] ?? '') ?></div>
-            <div class="col-md-6 mt-2"><strong>Gói khám ban đầu:</strong> <?= htmlspecialchars($lk['TenDichVuKham'] ?? '') ?> (<?= number_format((float)($lk['GiaKham'] ?? 0), 0, ',', '.') ?> đ)</div>
+            <div class="col-md-6 mt-2"><strong>Dịch vụ khám ban đầu:</strong> <?= htmlspecialchars($lk['TenDichVuKham'] ?? '') ?> (<?= number_format((float)($lk['GiaKham'] ?? 0), 0, ',', '.') ?> đ)</div>
             <div class="col-md-6 mt-2"><strong>Bác sĩ phụ trách:</strong> <?= htmlspecialchars($lk['TenBacSi'] ?? 'Chưa gán') ?></div>
             <div class="col-12 mt-2 text-danger">
                 <strong>Tiền sử bệnh / Dị ứng:</strong> <?= htmlspecialchars($lk['TienSuBenh'] ?? 'Chưa ghi nhận') ?>

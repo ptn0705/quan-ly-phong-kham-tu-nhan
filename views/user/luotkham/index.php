@@ -75,14 +75,14 @@ $statusMap = [
                     <div class="mb-2">
                         <label class="form-label small fw-semibold">Dịch vụ khám ban đầu (*)</label>
                         <select name="MaDV" class="form-select" required>
-                            <option value="">-- Chọn gói khám lâm sàng --</option>
-                            <?php foreach ($dsDichVuKham as $dv): ?>
-                                <option value="<?= htmlspecialchars($dv['MaDV']) ?>">
-                                   <?= htmlspecialchars($dv['TenDV']) ?> (<?= number_format((float)($dv['DonGiaDV'] ?? $dv['GiaDV'] ?? $dv['DonGia'] ?? 0), 0, ',', '.') ?> đ)
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
+                            <option value="">-- Chọn dịch vụ khám --</option>
+                                   <?php foreach ($dsDichVuKham as $dv): ?>
+                            <option value="<?= htmlspecialchars($dv['MaDV']) ?>">
+                                <?= htmlspecialchars($dv['TenDV']) ?> (<?= number_format((float)($dv['DonGiaDV'] ?? $dv['GiaDV'] ?? $dv['DonGia'] ?? 0), 0, ',', '.') ?> đ)
+                         </option>
+                          <?php endforeach; ?>
+                            </select>
+                         </div>
 
                     <div class="row g-2 mb-2">
                         <div class="col-6">
@@ -168,16 +168,17 @@ $statusMap = [
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
-                            <tr>
-                                <th>STT</th>
-                                <th>Mã LK</th>
-                                <th>Bệnh nhân</th>
-                                <th>Phòng khám / Bác sĩ</th>
-                                <th>Gói khám</th>
-                                <th>Trạng thái</th>
-                                <th class="text-end">Thao tác</th>
-                            </tr>
-                        </thead>
+                         <tr>
+                          <th>STT</th>
+                          <th>Mã LK</th>
+                          <th>Bệnh nhân</th>
+                          <th>Phòng khám / Bác sĩ</th>
+                          <th>Dịch vụ khám</th>
+                          <th>Trạng thái</th>
+                          <th class="text-end">Thao tác</th>
+                         </tr>
+                       </thead>
+                        
                         <tbody>
                             <?php if (empty($dsLuotKham)): ?>
                                 <tr><td colspan="7" class="text-center text-muted py-4">Không có lượt khám nào phù hợp bộ lọc.</td></tr>
