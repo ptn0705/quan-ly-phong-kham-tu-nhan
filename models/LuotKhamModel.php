@@ -53,6 +53,7 @@ class LuotKhamModel {
                        bn.NgaySinh,
                        bn.SoDienThoai AS SdtBenhNhan,
                        bn.DiaChi,
+                       bn.TienSuBenh,
                        pk.TenPK,
                        nd.HoTen AS TenBacSi,
                        dv.TenDV AS TenDichVuKham
@@ -151,7 +152,7 @@ class LuotKhamModel {
 
     // --- DỮ LIỆU DANH MỤC PHỤC VỤ FORM ---
     public function getDanhSachBenhNhan() {
-        return $this->conn->query("SELECT MaBN, HoTen, SoDienThoai FROM benhnhan ORDER BY CAST(SUBSTRING(MaBN, 3) AS UNSIGNED) DESC")->fetchAll();
+        return $this->conn->query("SELECT MaBN, HoTenBN AS HoTen, SoDienThoai FROM benhnhan ORDER BY CAST(SUBSTRING(MaBN, 3) AS UNSIGNED) DESC")->fetchAll();
     }
 
     public function getDanhSachPhongKham() {
