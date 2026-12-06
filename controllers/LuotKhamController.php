@@ -10,26 +10,26 @@ class LuotKhamController {
 
     // Danh sách lượt khám & Form tiếp nhận (Lễ tân)
     public function index() {
-    try {
-        $ngayKham     = $_GET['ngay'] ?? date('Y-m-d');
-        $maPK         = $_GET['mapk'] ?? '';
-        $trangThai    = $_GET['trangthai'] ?? '';
-        $keyword      = trim($_GET['keyword'] ?? '');
-        $selectedMaBN = trim($_GET['mabn'] ?? '');
+        try {
+            $ngayKham     = $_GET['ngay'] ?? date('Y-m-d');
+            $maPK         = $_GET['mapk'] ?? '';
+            $trangThai    = $_GET['trangthai'] ?? '';
+            $keyword      = trim($_GET['keyword'] ?? '');
+            $selectedMaBN = trim($_GET['mabn'] ?? '');
 
-        $dsLuotKham   = $this->model->getAll($ngayKham, $maPK, $trangThai, $keyword);
-        $dsBenhNhan   = $this->model->getDanhSachBenhNhan();
-        $dsPhongKham  = $this->model->getDanhSachPhongKham();
-        $dsBacSi      = $this->model->getDanhSachBacSi();
-        $dsDichVuKham = $this->model->getDichVuKhamLamSang();
-        $dsLuotTruoc  = ($selectedMaBN !== '') ? $this->model->getPreviousVisits($selectedMaBN) : [];
-    } catch (PDOException $e) {
-        $_SESSION['err_msg'] = "Lỗi truy vấn CSDL: " . $e->getMessage();
-        $dsLuotKham = $dsBenhNhan = $dsPhongKham = $dsBacSi = $dsDichVuKham = $dsLuotTruoc = [];
+            $dsLuotKham   = $this->model->getAll($ngayKham, $maPK, $trangThai, $keyword);
+            $dsBenhNhan   = $this->model->getDanhSachBenhNhan();
+            $dsPhongKham  = $this->model->getDanhSachPhongKham();
+            $dsBacSi      = $this->model->getDanhSachBacSi();
+            $dsDichVuKham = $this->model->getDichVuKhamLamSang();
+            $dsLuotTruoc  = ($selectedMaBN !== '') ? $this->model->getPreviousVisits($selectedMaBN) : [];
+        } catch (PDOException $e) {
+            $_SESSION['err_msg'] = "Lỗi truy vấn CSDL: " . $e->getMessage();
+            $dsLuotKham = $dsBenhNhan = $dsPhongKham = $dsBacSi = $dsDichVuKham = $dsLuotTruoc = [];
+        }
+
+        require_once __DIR__ . '/../views/user/luotkham/index.php';
     }
-
-    require_once __DIR__ . '/../views/user/luotkham/index.php';
-}
 
     // Lễ tân tạo lượt khám mới
     public function create() {
@@ -64,16 +64,20 @@ class LuotKhamController {
         exit;
     }
 
-    // Hủy lượt khám đang chờ
+    // Hủy (xóa) lượt khám đang chờ
     public function cancel() {
         $id = trim($_GET['id'] ?? '');
         if ($id !== '') {
-            $lk = $this->model->getById($id);
-            if ($lk && $lk['TrangThai'] === 'ChoKham') {
-                $this->model->updateStatus($id, 'Huy');
-                $_SESSION['success_msg'] = "Đã hủy lượt khám ($id)!";
-            } else {
-                $_SESSION['err_msg'] = "Chỉ có thể hủy lượt khám đang ở trạng thái Chờ khám!";
+            try {
+                $lk = $this->model->getById($id);
+                if ($lk && $lk['TrangThaiLK'] === 'ChoKham') {
+                    $this->model->deleteWaitingVisit($id);
+                    $_SESSION['success_msg'] = "Đã hủy lượt khám ($id)!";
+                } else {
+                    $_SESSION['err_msg'] = "Chỉ có thể hủy lượt khám đang ở trạng thái Chờ khám!";
+                }
+            } catch (PDOException $e) {
+                $_SESSION['err_msg'] = "Không thể hủy lượt khám đã phát sinh chỉ định dịch vụ hoặc đơn thuốc!";
             }
         }
         header("Location: index.php?page=luotkham");
@@ -91,19 +95,17 @@ class LuotKhamController {
             exit;
         }
 
-        // Tự động chuyển trạng thái từ Chờ khám -> Đang khám khi Bác sĩ mở phiếu
-        if (($_SESSION['user']['VaiTro'] ?? '') === 'BacSi' && $lk['TrangThai'] === 'ChoKham') {
-            $maBacSi = $_SESSION['user']['MaND'] ?? '';
-            $this->model->updateKhamBenh($id, $maBacSi, $lk['TrieuChung'], $lk['ChanDoan'] ?? '', $lk['LoiDan'] ?? '', 'DangKham');
+        // Gán bác sĩ phụ trách nếu lượt khám chưa chỉ định bác sĩ
+        if (($_SESSION['user']['VaiTro'] ?? '') === 'BacSi' && $lk['TrangThaiLK'] === 'ChoKham' && empty($lk['MaBacSi'])) {
+            $this->model->assignDoctorIfEmpty($id, $_SESSION['user']['MaND'] ?? '');
             $lk = $this->model->getById($id);
         }
 
         $dsCanLamSang   = $this->model->getDichVuCanLamSang();
         $chiTietDichVu  = $this->model->getChiTietDichVu($id);
-        $donThuoc       = $this->model->getDonThuocByMaLK($id);
-        $chiTietThuoc   = $donThuoc ? $this->model->getChiTietDonThuoc($donThuoc['MaDT']) : [];
+        $chiTietThuoc   = $this->model->getChiTietDonThuoc($id);
         $dsThuocKhaDung = $this->model->getThuocKhaDungFEFO();
-        $luotKhamTruoc  = !empty($lk['MaLKTruoc']) ? $this->model->getById($lk['MaLKTruoc']) : null;
+        $luotKhamTruoc  = !empty($lk['MaLKTruoc']) ? $this->model->getById($lk['MaLKTruoc']) : [];
 
         require_once __DIR__ . '/../views/user/luotkham/kham.php';
     }
@@ -111,23 +113,22 @@ class LuotKhamController {
     // Lưu kết quả khám lâm sàng
     public function saveKham() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $maLK      = trim($_POST['MaLK'] ?? '');
-            $maBacSi   = $_SESSION['user']['MaND'] ?? '';
-            $trieuChung = $_POST['TrieuChung'] ?? '';
-            $chanDoan  = $_POST['ChanDoan'] ?? '';
-            $loiDan    = $_POST['LoiDan'] ?? '';
-            $trangThai = $_POST['TrangThai'] ?? 'DangKham';
+            $maLK        = trim($_POST['MaLK'] ?? '');
+            $maBacSi     = $_SESSION['user']['MaND'] ?? '';
+            $trieuChung  = $_POST['TrieuChung'] ?? '';
+            $chanDoan    = $_POST['ChanDoan'] ?? '';
+            $trangThaiLK = $_POST['TrangThaiLK'] ?? 'ChoKham';
 
-            if ($trangThai === 'HoanThanh' && trim($chanDoan) === '') {
-                $_SESSION['err_msg'] = "Vui lòng nhập Chẩn đoán trước khi hoàn thành lượt khám!";
+            if ($trangThaiLK === 'ChoThanhToan' && trim($chanDoan) === '') {
+                $_SESSION['err_msg'] = "Vui lòng nhập Chẩn đoán trước khi hoàn thành khám bệnh!";
                 header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($maLK));
                 exit;
             }
 
-            $this->model->updateKhamBenh($maLK, $maBacSi, $trieuChung, $chanDoan, $loiDan, $trangThai);
-            $_SESSION['success_msg'] = ($trangThai === 'HoanThanh')
-                ? "Đã hoàn thành lượt khám ($maLK) — Chuyển sang Thu ngân thanh toán!"
-                : "Đã lưu thông tin khám lâm sàng!";
+            $this->model->updateKhamBenh($maLK, $maBacSi, $trieuChung, $chanDoan, $trangThaiLK);
+            $_SESSION['success_msg'] = ($trangThaiLK === 'ChoThanhToan')
+                ? "Đã hoàn thành khám bệnh ($maLK) — Chuyển sang bộ phận Thu ngân thanh toán!"
+                : "Đã lưu tạm phiếu khám lâm sàng!";
         }
         header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($_POST['MaLK'] ?? ''));
         exit;
@@ -178,13 +179,13 @@ class LuotKhamController {
     // Kê thêm thuốc vào đơn
     public function addThuoc() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $maLK     = trim($_POST['MaLK'] ?? '');
-            $maThuoc  = trim($_POST['MaThuoc'] ?? '');
-            $soLuong  = (int)($_POST['SoLuong'] ?? 1);
-            $lieuDung = $_POST['LieuDung'] ?? '';
+            $maLK      = trim($_POST['MaLK'] ?? '');
+            $maThuoc   = trim($_POST['MaThuoc'] ?? '');
+            $soLuongKe = (int)($_POST['SoLuongKe'] ?? 1);
+            $lieuDung  = $_POST['LieuDung'] ?? '';
 
             try {
-                $this->model->addThuocVaoDon($maLK, $maThuoc, $soLuong, $lieuDung);
+                $this->model->addThuocVaoDon($maLK, $maThuoc, $soLuongKe, $lieuDung);
                 $_SESSION['success_msg'] = "Đã kê thuốc vào đơn và trừ tồn kho!";
             } catch (Exception $e) {
                 $_SESSION['err_msg'] = $e->getMessage();
@@ -197,12 +198,11 @@ class LuotKhamController {
     // Xóa thuốc khỏi đơn (hoàn tồn kho)
     public function deleteThuoc() {
         $maLK    = trim($_GET['id'] ?? '');
-        $maDT    = trim($_GET['madt'] ?? '');
         $maThuoc = trim($_GET['mathuoc'] ?? '');
 
-        if ($maDT !== '' && $maThuoc !== '') {
+        if ($maLK !== '' && $maThuoc !== '') {
             try {
-                $this->model->removeThuocKhoiDon($maDT, $maThuoc);
+                $this->model->removeThuocKhoiDon($maLK, $maThuoc);
                 $_SESSION['success_msg'] = "Đã xóa thuốc khỏi đơn và hoàn trả tồn kho!";
             } catch (Exception $e) {
                 $_SESSION['err_msg'] = "Lỗi khi xóa thuốc khỏi đơn: " . $e->getMessage();

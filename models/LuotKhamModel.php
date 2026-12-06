@@ -7,7 +7,7 @@ class LuotKhamModel {
     }
 
     // Lấy danh sách lượt khám theo ngày, phòng khám, trạng thái và từ khóa
-    public function getAll($ngayKham = '', $maPK = '', $trangThai = '', $keyword = '') {
+    public function getAll($ngayKham = '', $maPK = '', $trangThaiLK = '', $keyword = '') {
         $sql = "SELECT lk.*,
                        bn.HoTenBN AS TenBenhNhan,
                        bn.SoDienThoai AS SdtBenhNhan,
@@ -23,16 +23,16 @@ class LuotKhamModel {
         $params = [];
 
         if ($ngayKham !== '') {
-            $sql .= " AND DATE(lk.NgayKham) = :ngayKham";
+            $sql .= " AND lk.NgayKham = :ngayKham";
             $params[':ngayKham'] = $ngayKham;
         }
         if ($maPK !== '') {
             $sql .= " AND lk.MaPK = :maPK";
             $params[':maPK'] = $maPK;
         }
-        if ($trangThai !== '') {
-            $sql .= " AND lk.TrangThai = :trangThai";
-            $params[':trangThai'] = $trangThai;
+        if ($trangThaiLK !== '') {
+            $sql .= " AND lk.TrangThaiLK = :trangThaiLK";
+            $params[':trangThaiLK'] = $trangThaiLK;
         }
         if ($keyword !== '') {
             $sql .= " AND (lk.MaLK LIKE :kw OR bn.MaBN LIKE :kw OR bn.HoTenBN LIKE :kw OR bn.SoDienThoai LIKE :kw)";
@@ -77,7 +77,7 @@ class LuotKhamModel {
 
     // Cấp số thứ tự tiếp theo theo từng Phòng khám và Ngày khám
     public function getNextQueueNumber($maPK, $ngayKham) {
-        $stmt = $this->conn->prepare("SELECT COALESCE(MAX(SoThuTu), 0) + 1 FROM luotkham WHERE MaPK = ? AND DATE(NgayKham) = ?");
+        $stmt = $this->conn->prepare("SELECT COALESCE(MAX(SoThuTu), 0) + 1 FROM luotkham WHERE MaPK = ? AND NgayKham = ?");
         $stmt->execute([$maPK, $ngayKham]);
         return (int)$stmt->fetchColumn();
     }
@@ -88,62 +88,67 @@ class LuotKhamModel {
         $stmtDv->execute([$data['MaDV']]);
         $giaKham = (float)$stmtDv->fetchColumn();
 
-        $maLK    = $this->generateNewId();
+        $maLK     = $this->generateNewId();
         $ngayKham = $data['NgayKham'] ?: date('Y-m-d');
-        $soThuTu = $this->getNextQueueNumber($data['MaPK'], $ngayKham);
+        $soThuTu  = $this->getNextQueueNumber($data['MaPK'], $ngayKham);
 
         $sql = "INSERT INTO luotkham
-                    (MaLK, MaBN, MaPK, MaBacSi, MaDV, MaLKTruoc, NgayKham, SoThuTu, TrieuChung, GiaKham, TrangThai)
+                    (MaLK, NgayKham, SoThuTu, TrieuChung, ChanDoan, GiaKham, TrangThaiLK, MaBN, MaPK, MaDV, MaBacSi, MaLKTruoc)
                 VALUES
-                    (:MaLK, :MaBN, :MaPK, :MaBacSi, :MaDV, :MaLKTruoc, :NgayKham, :SoThuTu, :TrieuChung, :GiaKham, 'ChoKham')";
+                    (:MaLK, :NgayKham, :SoThuTu, :TrieuChung, NULL, :GiaKham, 'ChoKham', :MaBN, :MaPK, :MaDV, :MaBacSi, :MaLKTruoc)";
         $stmt = $this->conn->prepare($sql);
         $stmt->execute([
             ':MaLK'       => $maLK,
-            ':MaBN'       => $data['MaBN'],
-            ':MaPK'       => $data['MaPK'],
-            ':MaBacSi'    => !empty($data['MaBacSi']) ? $data['MaBacSi'] : null,
-            ':MaDV'       => $data['MaDV'],
-            ':MaLKTruoc'  => !empty($data['MaLKTruoc']) ? $data['MaLKTruoc'] : null,
             ':NgayKham'   => $ngayKham,
             ':SoThuTu'    => $soThuTu,
-            ':TrieuChung' => trim($data['TrieuChung'] ?? ''),
-            ':GiaKham'    => $giaKham
+            ':TrieuChung' => trim($data['TrieuChung'] ?? '') !== '' ? trim($data['TrieuChung']) : null,
+            ':GiaKham'    => $giaKham,
+            ':MaBN'       => $data['MaBN'],
+            ':MaPK'       => $data['MaPK'],
+            ':MaDV'       => $data['MaDV'],
+            ':MaBacSi'    => !empty($data['MaBacSi']) ? $data['MaBacSi'] : null,
+            ':MaLKTruoc'  => !empty($data['MaLKTruoc']) ? $data['MaLKTruoc'] : null
         ]);
 
         return ['MaLK' => $maLK, 'SoThuTu' => $soThuTu];
     }
 
+    // Gán bác sĩ phụ trách khi bác sĩ mở phiếu khám lần đầu
+    public function assignDoctorIfEmpty($maLK, $maBacSi) {
+        if ($maBacSi === '') return;
+        $stmt = $this->conn->prepare("UPDATE luotkham SET MaBacSi = ? WHERE MaLK = ? AND MaBacSi IS NULL");
+        $stmt->execute([$maBacSi, $maLK]);
+    }
+
     // Bác sĩ lưu thông tin khám lâm sàng & kết luận
-    public function updateKhamBenh($maLK, $maBacSi, $trieuChung, $chanDoan, $loiDan, $trangThai) {
+    public function updateKhamBenh($maLK, $maBacSi, $trieuChung, $chanDoan, $trangThaiLK) {
         $sql = "UPDATE luotkham
-                SET MaBacSi    = COALESCE(NULLIF(:MaBacSi, ''), MaBacSi),
-                    TrieuChung = :TrieuChung,
-                    ChanDoan   = :ChanDoan,
-                    LoiDan     = :LoiDan,
-                    TrangThai  = :TrangThai
+                SET MaBacSi     = COALESCE(NULLIF(:MaBacSi, ''), MaBacSi),
+                    TrieuChung  = :TrieuChung,
+                    ChanDoan    = :ChanDoan,
+                    TrangThaiLK = :TrangThaiLK
                 WHERE MaLK = :MaLK";
         $stmt = $this->conn->prepare($sql);
         return $stmt->execute([
-            ':MaBacSi'    => $maBacSi,
-            ':TrieuChung' => trim($trieuChung),
-            ':ChanDoan'   => trim($chanDoan),
-            ':LoiDan'     => trim($loiDan),
-            ':TrangThai'  => $trangThai,
-            ':MaLK'       => $maLK
+            ':MaBacSi'     => $maBacSi,
+            ':TrieuChung'  => trim($trieuChung) !== '' ? trim($trieuChung) : null,
+            ':ChanDoan'    => trim($chanDoan) !== '' ? trim($chanDoan) : null,
+            ':TrangThaiLK' => $trangThaiLK,
+            ':MaLK'        => $maLK
         ]);
     }
 
-    // Cập nhật nhanh trạng thái (VD: Lễ tân hủy lượt chờ khám)
-    public function updateStatus($maLK, $trangThai) {
-        $stmt = $this->conn->prepare("UPDATE luotkham SET TrangThai = ? WHERE MaLK = ?");
-        return $stmt->execute([$trangThai, $maLK]);
+    // Hủy (xóa) lượt khám đang ở trạng thái ChoKham
+    public function deleteWaitingVisit($maLK) {
+        $stmt = $this->conn->prepare("DELETE FROM luotkham WHERE MaLK = ? AND TrangThaiLK = 'ChoKham'");
+        return $stmt->execute([$maLK]);
     }
 
     // Lấy lịch sử lượt khám trước của một bệnh nhân (dùng cho tái khám MaLKTruoc)
     public function getPreviousVisits($maBN) {
         $sql = "SELECT MaLK, NgayKham, ChanDoan
                 FROM luotkham
-                WHERE MaBN = ? AND TrangThai IN ('HoanThanh', 'DaThanhToan')
+                WHERE MaBN = ? AND TrangThaiLK IN ('ChoThanhToan', 'HoanTat')
                 ORDER BY NgayKham DESC, MaLK DESC";
         $stmt = $this->conn->prepare($sql);
         $stmt->execute([$maBN]);
@@ -152,7 +157,7 @@ class LuotKhamModel {
 
     // --- DỮ LIỆU DANH MỤC PHỤC VỤ FORM ---
     public function getDanhSachBenhNhan() {
-        return $this->conn->query("SELECT MaBN, HoTenBN AS HoTen, SoDienThoai FROM benhnhan ORDER BY CAST(SUBSTRING(MaBN, 3) AS UNSIGNED) ASC")->fetchAll();
+        return $this->conn->query("SELECT MaBN, HoTenBN AS HoTen, SoDienThoai FROM benhnhan ORDER BY CAST(SUBSTRING(MaBN, 3) AS UNSIGNED) DESC")->fetchAll();
     }
 
     public function getDanhSachPhongKham() {
@@ -208,7 +213,7 @@ class LuotKhamModel {
 
     public function updateKetQuaDichVu($maLK, $maDV, $ketQua) {
         $stmt = $this->conn->prepare("UPDATE chitiet_dichvu SET KetQua = ? WHERE MaLK = ? AND MaDV = ?");
-        return $stmt->execute([trim($ketQua), $maLK, $maDV]);
+        return $stmt->execute([trim($ketQua) !== '' ? trim($ketQua) : null, $maLK, $maDV]);
     }
 
     public function deleteChiTietDichVu($maLK, $maDV) {
@@ -216,40 +221,26 @@ class LuotKhamModel {
         return $stmt->execute([$maLK, $maDV]);
     }
 
-    // --- QUẢN LÝ ĐƠN THUỐC & TRỪ / HOÀN KHO (donthuoc, chitiet_donthuoc) ---
-    public function getDonThuocByMaLK($maLK) {
-        $stmt = $this->conn->prepare("SELECT * FROM donthuoc WHERE MaLK = ? LIMIT 1");
-        $stmt->execute([$maLK]);
-        return $stmt->fetch();
-    }
-
-    public function getChiTietDonThuoc($maDT) {
-        if (!$maDT) return [];
-        $sql = "SELECT ct.*, t.TenThuoc, t.DonViTinh, t.DonGiaThuoc, t.HanSuDung
+    // --- QUẢN LÝ ĐƠN THUỐC TRỰC TIẾP TRÊN chitiet_donthuoc ---
+    public function getChiTietDonThuoc($maLK) {
+        $sql = "SELECT ct.*, t.TenThuoc, t.DonViTinh, t.HanSuDung
                 FROM chitiet_donthuoc ct
                 JOIN thuoc t ON ct.MaThuoc = t.MaThuoc
-                WHERE ct.MaDT = ?";
+                WHERE ct.MaLK = ?";
         $stmt = $this->conn->prepare($sql);
-        $stmt->execute([$maDT]);
+        $stmt->execute([$maLK]);
         return $stmt->fetchAll();
     }
 
-    private function generateNewDonThuocId() {
-        $stmt = $this->conn->query("SELECT COALESCE(MAX(CAST(SUBSTRING(MaDT, 3) AS UNSIGNED)), 0) + 1 FROM donthuoc");
-        $next = $stmt->fetchColumn();
-        return 'DT' . str_pad($next, 3, '0', STR_PAD_LEFT);
-    }
-
-    public function addThuocVaoDon($maLK, $maThuoc, $soLuong, $lieuDung) {
-        $soLuong = (int)$soLuong;
-        if ($soLuong <= 0) {
+    public function addThuocVaoDon($maLK, $maThuoc, $soLuongKe, $lieuDung) {
+        $soLuongKe = (int)$soLuongKe;
+        if ($soLuongKe <= 0) {
             throw new Exception("Số lượng thuốc kê phải lớn hơn 0!");
         }
 
         $this->conn->beginTransaction();
         try {
-            // Khóa dòng thuốc để kiểm tra tồn kho và hạn sử dụng
-            $stmtThuoc = $this->conn->prepare("SELECT TenThuoc, SoLuongTon, HanSuDung, CachDung FROM thuoc WHERE MaThuoc = ? FOR UPDATE");
+            $stmtThuoc = $this->conn->prepare("SELECT TenThuoc, DonGiaThuoc, SoLuongTon, HanSuDung, CachDung FROM thuoc WHERE MaThuoc = ? FOR UPDATE");
             $stmtThuoc->execute([$maThuoc]);
             $thuoc = $stmtThuoc->fetch();
 
@@ -259,36 +250,26 @@ class LuotKhamModel {
             if ($thuoc['HanSuDung'] < date('Y-m-d')) {
                 throw new Exception("Lô thuốc {$thuoc['TenThuoc']} đã hết hạn sử dụng!");
             }
-            if ((int)$thuoc['SoLuongTon'] < $soLuong) {
+            if ((int)$thuoc['SoLuongTon'] < $soLuongKe) {
                 throw new Exception("Tồn kho không đủ (chỉ còn {$thuoc['SoLuongTon']})!");
             }
 
-            // Tạo phiếu đơn thuốc nếu lượt khám chưa có đơn
-            $donThuoc = $this->getDonThuocByMaLK($maLK);
-            if (!$donThuoc) {
-                $maDT = $this->generateNewDonThuocId();
-                $stmtDt = $this->conn->prepare("INSERT INTO donthuoc (MaDT, MaLK, NgayKe) VALUES (?, ?, CURDATE())");
-                $stmtDt->execute([$maDT, $maLK]);
-            } else {
-                $maDT = $donThuoc['MaDT'];
-            }
+            $donGiaBan = (float)$thuoc['DonGiaThuoc'];
+            $lieuDungFinal = trim($lieuDung) !== '' ? trim($lieuDung) : ($thuoc['CachDung'] ?: 'Theo chỉ định của bác sĩ');
 
-            $lieuDungFinal = trim($lieuDung) !== '' ? trim($lieuDung) : ($thuoc['CachDung'] ?? '');
-
-            // Thêm hoặc cộng dồn nếu đã kê cùng lô thuốc
-            $stmtCheck = $this->conn->prepare("SELECT SoLuong FROM chitiet_donthuoc WHERE MaDT = ? AND MaThuoc = ?");
-            $stmtCheck->execute([$maDT, $maThuoc]);
+            $stmtCheck = $this->conn->prepare("SELECT SoLuongKe FROM chitiet_donthuoc WHERE MaLK = ? AND MaThuoc = ?");
+            $stmtCheck->execute([$maLK, $maThuoc]);
             if ($stmtCheck->fetch()) {
-                $stmtUpdCt = $this->conn->prepare("UPDATE chitiet_donthuoc SET SoLuong = SoLuong + ?, LieuDung = ? WHERE MaDT = ? AND MaThuoc = ?");
-                $stmtUpdCt->execute([$soLuong, $lieuDungFinal, $maDT, $maThuoc]);
+                $stmtUpd = $this->conn->prepare("UPDATE chitiet_donthuoc SET SoLuongKe = SoLuongKe + ?, LieuDung = ?, DonGiaBan = ? WHERE MaLK = ? AND MaThuoc = ?");
+                $stmtUpd->execute([$soLuongKe, $lieuDungFinal, $donGiaBan, $maLK, $maThuoc]);
             } else {
-                $stmtInsCt = $this->conn->prepare("INSERT INTO chitiet_donthuoc (MaDT, MaThuoc, SoLuong, LieuDung) VALUES (?, ?, ?, ?)");
-                $stmtInsCt->execute([$maDT, $maThuoc, $soLuong, $lieuDungFinal]);
+                $stmtIns = $this->conn->prepare("INSERT INTO chitiet_donthuoc (MaLK, MaThuoc, SoLuongKe, LieuDung, DonGiaBan) VALUES (?, ?, ?, ?, ?)");
+                $stmtIns->execute([$maLK, $maThuoc, $soLuongKe, $lieuDungFinal, $donGiaBan]);
             }
 
             // Trừ tồn kho
             $stmtTruKho = $this->conn->prepare("UPDATE thuoc SET SoLuongTon = SoLuongTon - ? WHERE MaThuoc = ?");
-            $stmtTruKho->execute([$soLuong, $maThuoc]);
+            $stmtTruKho->execute([$soLuongKe, $maThuoc]);
 
             $this->conn->commit();
             return true;
@@ -298,17 +279,17 @@ class LuotKhamModel {
         }
     }
 
-    public function removeThuocKhoiDon($maDT, $maThuoc) {
+    public function removeThuocKhoiDon($maLK, $maThuoc) {
         $this->conn->beginTransaction();
         try {
-            $stmtCt = $this->conn->prepare("SELECT SoLuong FROM chitiet_donthuoc WHERE MaDT = ? AND MaThuoc = ?");
-            $stmtCt->execute([$maDT, $maThuoc]);
+            $stmtCt = $this->conn->prepare("SELECT SoLuongKe FROM chitiet_donthuoc WHERE MaLK = ? AND MaThuoc = ?");
+            $stmtCt->execute([$maLK, $maThuoc]);
             $row = $stmtCt->fetch();
 
             if ($row) {
-                $soLuongHoan = (int)$row['SoLuong'];
-                $stmtDel = $this->conn->prepare("DELETE FROM chitiet_donthuoc WHERE MaDT = ? AND MaThuoc = ?");
-                $stmtDel->execute([$maDT, $maThuoc]);
+                $soLuongHoan = (int)$row['SoLuongKe'];
+                $stmtDel = $this->conn->prepare("DELETE FROM chitiet_donthuoc WHERE MaLK = ? AND MaThuoc = ?");
+                $stmtDel->execute([$maLK, $maThuoc]);
 
                 // Hoàn trả tồn kho
                 $stmtHoan = $this->conn->prepare("UPDATE thuoc SET SoLuongTon = SoLuongTon + ? WHERE MaThuoc = ?");

@@ -2,7 +2,6 @@
 $pageTitle = "Quản lý Lượt khám & Tiếp nhận";
 require_once __DIR__ . '/../../layouts/user_header.php';
 
-// Khai báo mặc định để tránh cảnh báo Intelephense khi mở độc lập tệp View
 $selectedMaBN  = $selectedMaBN ?? trim($_GET['mabn'] ?? '');
 $ngayKham      = $ngayKham ?? ($_GET['ngay'] ?? date('Y-m-d'));
 $maPK          = $maPK ?? ($_GET['mapk'] ?? '');
@@ -17,11 +16,9 @@ $dsLuotTruoc   = $dsLuotTruoc ?? [];
 
 $role = $_SESSION['user']['VaiTro'] ?? '';
 $statusMap = [
-    'ChoKham'     => ['label' => 'Chờ khám',       'badge' => 'bg-warning text-dark'],
-    'DangKham'    => ['label' => 'Đang khám',      'badge' => 'bg-primary'],
-    'HoanThanh'   => ['label' => 'Chờ thanh toán', 'badge' => 'bg-info text-dark'],
-    'DaThanhToan' => ['label' => 'Đã thanh toán',  'badge' => 'bg-success'],
-    'Huy'         => ['label' => 'Đã hủy',         'badge' => 'bg-secondary'],
+    'ChoKham'      => ['label' => 'Chờ khám',       'badge' => 'bg-warning text-dark'],
+    'ChoThanhToan' => ['label' => 'Chờ thanh toán', 'badge' => 'bg-info text-dark'],
+    'HoanTat'      => ['label' => 'Hoàn tất',       'badge' => 'bg-success'],
 ];
 ?>
 
@@ -133,7 +130,7 @@ $statusMap = [
     </div>
     <?php endif; ?>
 
-    <!-- Cột phải (hoặc toàn màn hình với Bác sĩ): Danh sách lượt khám -->
+    <!-- Cột phải: Danh sách lượt khám -->
     <div class="<?= ($role === 'LeTan') ? 'col-lg-8' : 'col-12' ?>">
         <div class="card shadow-sm border-0">
             <div class="card-header bg-white py-3">
@@ -186,7 +183,7 @@ $statusMap = [
                                 <tr><td colspan="7" class="text-center text-muted py-4">Không có lượt khám nào phù hợp bộ lọc.</td></tr>
                             <?php else: ?>
                                 <?php foreach ($dsLuotKham as $lk): ?>
-                                    <?php $st = $statusMap[$lk['TrangThai']] ?? ['label' => $lk['TrangThai'], 'badge' => 'bg-secondary']; ?>
+                                    <?php $st = $statusMap[$lk['TrangThaiLK']] ?? ['label' => $lk['TrangThaiLK'], 'badge' => 'bg-secondary']; ?>
                                     <tr>
                                         <td><span class="badge bg-dark fs-6">#<?= (int)$lk['SoThuTu'] ?></span></td>
                                         <td class="fw-bold text-primary">
@@ -209,14 +206,14 @@ $statusMap = [
                                         </td>
                                         <td><span class="badge <?= $st['badge'] ?>"><?= $st['label'] ?></span></td>
                                         <td class="text-end text-nowrap">
-                                            <?php if ($role === 'BacSi' && $lk['TrangThai'] !== 'Huy'): ?>
+                                            <?php if ($role === 'BacSi'): ?>
                                                 <a href="index.php?page=luotkham&action=kham&id=<?= urlencode($lk['MaLK']) ?>" class="btn btn-sm btn-primary fw-semibold">
                                                     <i class="bi bi-stethoscope me-1"></i>
-                                                    <?= in_array($lk['TrangThai'], ['ChoKham', 'DangKham']) ? 'Khám bệnh' : 'Xem phiếu' ?>
+                                                    <?= ($lk['TrangThaiLK'] === 'ChoKham') ? 'Khám bệnh' : 'Xem phiếu' ?>
                                                 </a>
                                             <?php elseif ($role === 'LeTan'): ?>
                                                 <a href="index.php?page=luotkham&action=kham&id=<?= urlencode($lk['MaLK']) ?>" class="btn btn-sm btn-outline-primary">Chi tiết</a>
-                                                <?php if ($lk['TrangThai'] === 'ChoKham'): ?>
+                                                <?php if ($lk['TrangThaiLK'] === 'ChoKham'): ?>
                                                     <a href="index.php?page=luotkham&action=cancel&id=<?= urlencode($lk['MaLK']) ?>"
                                                        class="btn btn-sm btn-outline-danger"
                                                        onclick="return confirm('Xác nhận hủy lượt khám <?= htmlspecialchars($lk['MaLK']) ?>?');">Hủy</a>
