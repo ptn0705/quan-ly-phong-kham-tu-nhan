@@ -33,6 +33,8 @@ class LuotKhamController {
 
     // Lễ tân tạo lượt khám mới
     public function create() {
+        $ngayKham = $_POST['NgayKham'] ?? date('Y-m-d');
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 $maBN = trim($_POST['MaBN'] ?? '');
@@ -51,11 +53,13 @@ class LuotKhamController {
                     'MaBacSi'    => $_POST['MaBacSi'] ?? '',
                     'MaDV'       => $maDV,
                     'MaLKTruoc'  => $_POST['MaLKTruoc'] ?? '',
-                    'NgayKham'   => $_POST['NgayKham'] ?? date('Y-m-d'),
+                    'NgayKham'   => $ngayKham,
                     'TrieuChung' => $_POST['TrieuChung'] ?? ''
                 ]);
 
                 $_SESSION['success_msg'] = "Tiếp nhận thành công ({$res['MaLK']}) — Số thứ tự khám: #{$res['SoThuTu']}!";
+                header("Location: index.php?page=luotkham&ngay=" . urlencode($ngayKham));
+                exit;
             } catch (PDOException $e) {
                 $_SESSION['err_msg'] = "Lỗi khi tiếp nhận lượt khám: " . $e->getMessage();
             }

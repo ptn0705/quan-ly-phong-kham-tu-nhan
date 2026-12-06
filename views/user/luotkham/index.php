@@ -160,6 +160,7 @@ $statusMap = [
                     <div class="col-md-3 d-flex gap-1">
                         <input type="text" name="keyword" class="form-control form-control-sm" placeholder="Mã LK / Tên BN..." value="<?= htmlspecialchars($keyword) ?>">
                         <button type="submit" class="btn btn-sm btn-primary">Lọc</button>
+                        <a href="index.php?page=luotkham&ngay=" class="btn btn-sm btn-outline-secondary text-nowrap">Tất cả</a>
                     </div>
                 </form>
             </div>
