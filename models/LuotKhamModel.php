@@ -199,21 +199,30 @@ class LuotKhamModel {
 
     // Thêm chỉ định dịch vụ cận lâm sàng (bảng chitiet_dichvu lưu vào cột DonGia)
     public function addChiTietDichVu($maLK, $maDV, $soLuong = 1) {
-        $stmtDv = $this->conn->prepare("SELECT * FROM dichvu WHERE MaDV = ?");
-        $stmtDv->execute([$maDV]);
-        $dv = $stmtDv->fetch();
-        $donGia = (float)($dv['DonGiaDV'] ?? $dv['GiaDV'] ?? $dv['DonGia'] ?? 0);
+    $stmtDv = $this->conn->prepare("SELECT * FROM dichvu WHERE MaDV = ? AND TrangThai = 1");
+    $stmtDv->execute([$maDV]);
+    $dv = $stmtDv->fetch();
 
-        $stmtCheck = $this->conn->prepare("SELECT SoLuong FROM chitiet_dichvu WHERE MaLK = ? AND MaDV = ?");
-        $stmtCheck->execute([$maLK, $maDV]);
-        if ($stmtCheck->fetch()) {
-            $stmtUpd = $this->conn->prepare("UPDATE chitiet_dichvu SET SoLuong = SoLuong + ? WHERE MaLK = ? AND MaDV = ?");
-            return $stmtUpd->execute([(int)$soLuong, $maLK, $maDV]);
-        }
-
-        $stmtIns = $this->conn->prepare("INSERT INTO chitiet_dichvu (MaLK, MaDV, SoLuong, DonGia, KetQua) VALUES (?, ?, ?, ?, NULL)");
-        return $stmtIns->execute([$maLK, $maDV, (int)$soLuong, $donGia]);
+    if (!$dv) {
+        throw new Exception("Dịch vụ được chọn không tồn tại hoặc đã ngừng hoạt động!");
     }
+    if (($dv['LoaiDV'] ?? '') === 'KhamBenh') {
+        throw new Exception("Không thể chỉ định dịch vụ khám lâm sàng ({$dv['TenDV']}) vào mục cận lâm sàng!");
+    }
+
+    $donGia = (float)($dv['DonGiaDV'] ?? $dv['GiaDV'] ?? $dv['DonGia'] ?? 0);
+
+    $stmtCheck = $this->conn->prepare("SELECT SoLuong FROM chitiet_dichvu WHERE MaLK = ? AND MaDV = ?");
+    $stmtCheck->execute([$maLK, $maDV]);
+    if ($stmtCheck->fetch()) {
+        $stmtUpd = $this->conn->prepare("UPDATE chitiet_dichvu SET SoLuong = SoLuong + ? WHERE MaLK = ? AND MaDV = ?");
+        return $stmtUpd->execute([(int)$soLuong, $maLK, $maDV]);
+    }
+
+    $stmtIns = $this->conn->prepare("INSERT INTO chitiet_dichvu (MaLK, MaDV, SoLuong, DonGia, KetQua) VALUES (?, ?, ?, ?, NULL)");
+    return $stmtIns->execute([$maLK, $maDV, (int)$soLuong, $donGia]);
+}
+    
 
     public function updateKetQuaDichVu($maLK, $maDV, $ketQua) {
         $stmt = $this->conn->prepare("UPDATE chitiet_dichvu SET KetQua = ? WHERE MaLK = ? AND MaDV = ?");

@@ -136,20 +136,23 @@ class LuotKhamController {
 
     // Thêm chỉ định dịch vụ cận lâm sàng
     public function addDichVu() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $maLK    = trim($_POST['MaLK'] ?? '');
-            $maDV    = trim($_POST['MaDV'] ?? '');
-            $soLuong = max(1, (int)($_POST['SoLuong'] ?? 1));
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $maLK    = trim($_POST['MaLK'] ?? '');
+        $maDV    = trim($_POST['MaDV'] ?? '');
+        $soLuong = max(1, (int)($_POST['SoLuong'] ?? 1));
 
-            if ($maLK !== '' && $maDV !== '') {
+        if ($maLK !== '' && $maDV !== '') {
+            try {
                 $this->model->addChiTietDichVu($maLK, $maDV, $soLuong);
                 $_SESSION['success_msg'] = "Đã thêm chỉ định dịch vụ cận lâm sàng!";
+            } catch (Exception $e) {
+                $_SESSION['err_msg'] = $e->getMessage();
             }
         }
-        header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($_POST['MaLK'] ?? ''));
-        exit;
     }
-
+    header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($_POST['MaLK'] ?? ''));
+    exit;
+}
     // Cập nhật kết quả cận lâm sàng
     public function saveKetQuaDV() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
