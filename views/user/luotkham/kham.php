@@ -167,7 +167,7 @@ $canEdit  = ($isBacSi && !$isLocked);
                     <input type="hidden" name="MaLK" value="<?= htmlspecialchars($lk['MaLK'] ?? '') ?>">
                     <div class="col-12">
                         <select name="MaThuoc" class="form-select form-select-sm" required>
-                            <option value="">-- Chọn lô thuốc (Ưu tiên lô hết hạn trước - FEFO) --</option>
+                            <option value="">-- Chọn lô thuốc --</option>
                             <?php foreach ($dsThuocKhaDung as $t): ?>
                                 <option value="<?= htmlspecialchars($t['MaThuoc']) ?>">
                                     <?= htmlspecialchars($t['TenThuoc']) ?> [<?= $t['MaThuoc'] ?> | HSD: <?= date('d/m/Y', strtotime($t['HanSuDung'])) ?> | Tồn: <?= $t['SoLuongTon'] ?> <?= htmlspecialchars($t['DonViTinh']) ?>]
@@ -179,7 +179,7 @@ $canEdit  = ($isBacSi && !$isLocked);
                         <input type="number" name="SoLuongKe" class="form-control form-control-sm" value="10" min="1" placeholder="SL" required>
                     </div>
                     <div class="col-6">
-                        <input type="text" name="LieuDung" class="form-control form-control-sm" placeholder="VD: Sáng 1 viên, tối 1 viên sau ăn">
+                        <input type="text" name="LieuDung" class="form-control form-control-sm" placeholder="">
                     </div>
                     <div class="col-3">
                         <button type="submit" class="btn btn-sm btn-success w-100 fw-semibold">+ Kê thuốc</button>
