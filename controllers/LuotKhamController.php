@@ -10,21 +10,26 @@ class LuotKhamController {
 
     // Danh sách lượt khám & Form tiếp nhận (Lễ tân)
     public function index() {
-        $ngayKham  = $_GET['ngay'] ?? date('Y-m-d');
-        $maPK      = $_GET['mapk'] ?? '';
-        $trangThai = $_GET['trangthai'] ?? '';
-        $keyword   = trim($_GET['keyword'] ?? '');
+    try {
+        $ngayKham     = $_GET['ngay'] ?? date('Y-m-d');
+        $maPK         = $_GET['mapk'] ?? '';
+        $trangThai    = $_GET['trangthai'] ?? '';
+        $keyword      = trim($_GET['keyword'] ?? '');
         $selectedMaBN = trim($_GET['mabn'] ?? '');
 
-        $dsLuotKham  = $this->model->getAll($ngayKham, $maPK, $trangThai, $keyword);
-        $dsBenhNhan  = $this->model->getDanhSachBenhNhan();
-        $dsPhongKham = $this->model->getDanhSachPhongKham();
-        $dsBacSi     = $this->model->getDanhSachBacSi();
+        $dsLuotKham   = $this->model->getAll($ngayKham, $maPK, $trangThai, $keyword);
+        $dsBenhNhan   = $this->model->getDanhSachBenhNhan();
+        $dsPhongKham  = $this->model->getDanhSachPhongKham();
+        $dsBacSi      = $this->model->getDanhSachBacSi();
         $dsDichVuKham = $this->model->getDichVuKhamLamSang();
-        $dsLuotTruoc = ($selectedMaBN !== '') ? $this->model->getPreviousVisits($selectedMaBN) : [];
-
-        require_once __DIR__ . '/../views/user/luotkham/index.php';
+        $dsLuotTruoc  = ($selectedMaBN !== '') ? $this->model->getPreviousVisits($selectedMaBN) : [];
+    } catch (PDOException $e) {
+        $_SESSION['err_msg'] = "Lỗi truy vấn CSDL: " . $e->getMessage();
+        $dsLuotKham = $dsBenhNhan = $dsPhongKham = $dsBacSi = $dsDichVuKham = $dsLuotTruoc = [];
     }
+
+    require_once __DIR__ . '/../views/user/luotkham/index.php';
+}
 
     // Lễ tân tạo lượt khám mới
     public function create() {
