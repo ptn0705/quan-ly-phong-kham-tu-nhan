@@ -87,9 +87,12 @@ $statusMap = [
 
                     <div class="row g-2 mb-2">
                         <div class="col-6">
-                            <label class="form-label small fw-semibold">Ngày khám</label>
-                            <input type="date" name="NgayKham" class="form-control" value="<?= date('Y-m-d') ?>" required>
-                        </div>
+                           <label class="form-label small fw-semibold">Ngày khám</label>
+                           <input type="date" name="NgayKham" class="form-control"
+                                 value="<?= date('Y-m-d') ?>"
+                                 min="<?= date('Y-m-d') ?>"
+                                 max="<?= date('Y-m-d', strtotime('+30 days')) ?>" required>
+                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-semibold">Bác sĩ chỉ định</label>
                             <select name="MaBacSi" class="form-select">

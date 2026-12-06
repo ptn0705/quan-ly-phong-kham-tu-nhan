@@ -46,7 +46,19 @@ class LuotKhamController {
                     header("Location: index.php?page=luotkham");
                     exit;
                 }
+                 $today   = date('Y-m-d');
+                 $maxDate = date('Y-m-d', strtotime('+30 days'));
 
+                if ($ngayKham < $today) {
+                     $_SESSION['err_msg'] = "Ngày khám không được nhỏ hơn ngày hiện tại (" . date('d/m/Y') . ")!";
+                     header("Location: index.php?page=luotkham");
+                     exit;
+                }
+                if ($ngayKham > $maxDate) {
+                    $_SESSION['err_msg'] = "Hệ thống chỉ hỗ trợ đặt lịch khám trước tối đa 30 ngày!";
+                    header("Location: index.php?page=luotkham");
+                    exit;
+                }
                 $res = $this->model->create([
                     'MaBN'       => $maBN,
                     'MaPK'       => $maPK,
