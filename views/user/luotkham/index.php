@@ -78,7 +78,7 @@ $statusMap = [
                             <option value="">-- Chọn gói khám lâm sàng --</option>
                             <?php foreach ($dsDichVuKham as $dv): ?>
                                 <option value="<?= htmlspecialchars($dv['MaDV']) ?>">
-                                    <?= htmlspecialchars($dv['TenDV']) ?> (<?= number_format($dv['DonGia'], 0, ',', '.') ?> đ)
+                                   <?= htmlspecialchars($dv['TenDV']) ?> (<?= number_format((float)($dv['DonGiaDV'] ?? $dv['GiaDV'] ?? $dv['DonGia'] ?? 0), 0, ',', '.') ?> đ)
                                 </option>
                             <?php endforeach; ?>
                         </select>

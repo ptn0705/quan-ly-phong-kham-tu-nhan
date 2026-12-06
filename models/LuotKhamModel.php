@@ -83,10 +83,12 @@ class LuotKhamModel {
     }
 
     // Lễ tân tiếp nhận lượt khám mới
+    // Lễ tân tiếp nhận lượt khám mới
     public function create($data) {
-        $stmtDv = $this->conn->prepare("SELECT DonGia FROM dichvu WHERE MaDV = ?");
+        $stmtDv = $this->conn->prepare("SELECT * FROM dichvu WHERE MaDV = ?");
         $stmtDv->execute([$data['MaDV']]);
-        $giaKham = (float)$stmtDv->fetchColumn();
+        $dv = $stmtDv->fetch();
+        $giaKham = (float)($dv['DonGiaDV'] ?? $dv['GiaDV'] ?? $dv['DonGia'] ?? 0);
 
         $maLK     = $this->generateNewId();
         $ngayKham = $data['NgayKham'] ?: date('Y-m-d');
@@ -195,10 +197,12 @@ class LuotKhamModel {
         return $stmt->fetchAll();
     }
 
+    // Thêm chỉ định dịch vụ cận lâm sàng (bảng chitiet_dichvu lưu vào cột DonGia)
     public function addChiTietDichVu($maLK, $maDV, $soLuong = 1) {
-        $stmtDv = $this->conn->prepare("SELECT DonGia FROM dichvu WHERE MaDV = ?");
+        $stmtDv = $this->conn->prepare("SELECT * FROM dichvu WHERE MaDV = ?");
         $stmtDv->execute([$maDV]);
-        $donGia = (float)$stmtDv->fetchColumn();
+        $dv = $stmtDv->fetch();
+        $donGia = (float)($dv['DonGiaDV'] ?? $dv['GiaDV'] ?? $dv['DonGia'] ?? 0);
 
         $stmtCheck = $this->conn->prepare("SELECT SoLuong FROM chitiet_dichvu WHERE MaLK = ? AND MaDV = ?");
         $stmtCheck->execute([$maLK, $maDV]);
@@ -210,7 +214,7 @@ class LuotKhamModel {
         $stmtIns = $this->conn->prepare("INSERT INTO chitiet_dichvu (MaLK, MaDV, SoLuong, DonGia, KetQua) VALUES (?, ?, ?, ?, NULL)");
         return $stmtIns->execute([$maLK, $maDV, (int)$soLuong, $donGia]);
     }
-
+    
     public function updateKetQuaDichVu($maLK, $maDV, $ketQua) {
         $stmt = $this->conn->prepare("UPDATE chitiet_dichvu SET KetQua = ? WHERE MaLK = ? AND MaDV = ?");
         return $stmt->execute([trim($ketQua) !== '' ? trim($ketQua) : null, $maLK, $maDV]);
