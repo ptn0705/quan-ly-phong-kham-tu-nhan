@@ -159,7 +159,7 @@ class LuotKhamModel {
 
     // --- DỮ LIỆU DANH MỤC PHỤC VỤ FORM ---
     public function getDanhSachBenhNhan() {
-        return $this->conn->query("SELECT MaBN, HoTenBN AS HoTen, SoDienThoai FROM benhnhan ORDER BY CAST(SUBSTRING(MaBN, 3) AS UNSIGNED) DESC")->fetchAll();
+        return $this->conn->query("SELECT MaBN, HoTenBN AS HoTen, SoDienThoai FROM benhnhan ORDER BY CAST(SUBSTRING(MaBN, 3) AS UNSIGNED) ASC")->fetchAll();
     }
 
     public function getDanhSachPhongKham() {
@@ -214,7 +214,7 @@ class LuotKhamModel {
         $stmtIns = $this->conn->prepare("INSERT INTO chitiet_dichvu (MaLK, MaDV, SoLuong, DonGia, KetQua) VALUES (?, ?, ?, ?, NULL)");
         return $stmtIns->execute([$maLK, $maDV, (int)$soLuong, $donGia]);
     }
-    
+
     public function updateKetQuaDichVu($maLK, $maDV, $ketQua) {
         $stmt = $this->conn->prepare("UPDATE chitiet_dichvu SET KetQua = ? WHERE MaLK = ? AND MaDV = ?");
         return $stmt->execute([trim($ketQua) !== '' ? trim($ketQua) : null, $maLK, $maDV]);
