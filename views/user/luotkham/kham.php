@@ -10,7 +10,7 @@ $pageTitle = "Phiếu Khám bệnh - " . htmlspecialchars($lk['MaLK'] ?? '');
 require_once __DIR__ . '/../../layouts/user_header.php';
 
 $isBacSi  = (($_SESSION['user']['VaiTro'] ?? '') === 'BacSi');
-$isLocked = in_array($lk['TrangThaiLK'] ?? '', ['ChoThanhToan', 'HoanTat']);
+$isLocked = in_array($lk['TrangThaiLK'] ?? '', ['ChoThanhToan', 'HoanTat', 'DaHuy']);
 $canEdit  = ($isBacSi && !$isLocked);
 ?>
 

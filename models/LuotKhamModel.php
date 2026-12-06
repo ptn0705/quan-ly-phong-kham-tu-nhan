@@ -141,8 +141,8 @@ class LuotKhamModel {
     }
 
     // Hủy (xóa) lượt khám đang ở trạng thái ChoKham
-    public function deleteWaitingVisit($maLK) {
-        $stmt = $this->conn->prepare("DELETE FROM luotkham WHERE MaLK = ? AND TrangThaiLK = 'ChoKham'");
+    public function cancelVisit($maLK) {
+        $stmt = $this->conn->prepare("UPDATE luotkham SET TrangThaiLK = 'DaHuy' WHERE MaLK = ? AND TrangThaiLK = 'ChoKham'");
         return $stmt->execute([$maLK]);
     }
 

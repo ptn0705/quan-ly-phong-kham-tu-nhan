@@ -19,6 +19,7 @@ $statusMap = [
     'ChoKham'      => ['label' => 'Chờ khám',       'badge' => 'bg-warning text-dark'],
     'ChoThanhToan' => ['label' => 'Chờ thanh toán', 'badge' => 'bg-info text-dark'],
     'HoanTat'      => ['label' => 'Hoàn tất',       'badge' => 'bg-success'],
+    'DaHuy'        => ['label' => 'Đã hủy',         'badge' => 'bg-secondary'],
 ];
 ?>
 
@@ -208,11 +209,11 @@ $statusMap = [
                                         </td>
                                         <td><span class="badge <?= $st['badge'] ?>"><?= $st['label'] ?></span></td>
                                         <td class="text-end text-nowrap">
-                                            <?php if ($role === 'BacSi'): ?>
-                                                <a href="index.php?page=luotkham&action=kham&id=<?= urlencode($lk['MaLK']) ?>" class="btn btn-sm btn-primary fw-semibold">
-                                                    <i class="bi bi-stethoscope me-1"></i>
-                                                    <?= ($lk['TrangThaiLK'] === 'ChoKham') ? 'Khám bệnh' : 'Xem phiếu' ?>
-                                                </a>
+                                            <?php if ($role === 'BacSi' && $lk['TrangThaiLK'] !== 'DaHuy'): ?>
+                                             <a href="index.php?page=luotkham&action=kham&id=<?= urlencode($lk['MaLK']) ?>" class="btn btn-sm btn-primary fw-semibold">
+                                                <i class="bi bi-stethoscope me-1"></i>
+                                                <?= ($lk['TrangThaiLK'] === 'ChoKham') ? 'Khám bệnh' : 'Xem phiếu' ?>
+                                             </a>
                                             <?php elseif ($role === 'LeTan'): ?>
                                                 <a href="index.php?page=luotkham&action=kham&id=<?= urlencode($lk['MaLK']) ?>" class="btn btn-sm btn-outline-primary">Chi tiết</a>
                                                 <?php if ($lk['TrangThaiLK'] === 'ChoKham'): ?>

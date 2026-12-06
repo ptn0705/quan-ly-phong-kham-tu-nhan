@@ -72,16 +72,12 @@ class LuotKhamController {
     public function cancel() {
         $id = trim($_GET['id'] ?? '');
         if ($id !== '') {
-            try {
-                $lk = $this->model->getById($id);
-                if ($lk && $lk['TrangThaiLK'] === 'ChoKham') {
-                    $this->model->deleteWaitingVisit($id);
-                    $_SESSION['success_msg'] = "Đã hủy lượt khám ($id)!";
-                } else {
-                    $_SESSION['err_msg'] = "Chỉ có thể hủy lượt khám đang ở trạng thái Chờ khám!";
-                }
-            } catch (PDOException $e) {
-                $_SESSION['err_msg'] = "Không thể hủy lượt khám đã phát sinh chỉ định dịch vụ hoặc đơn thuốc!";
+            $lk = $this->model->getById($id);
+            if ($lk && $lk['TrangThaiLK'] === 'ChoKham') {
+                $this->model->cancelVisit($id);
+                $_SESSION['success_msg'] = "Đã chuyển lượt khám ($id) sang trạng thái Đã hủy!";
+            } else {
+                $_SESSION['err_msg'] = "Chỉ có thể hủy lượt khám đang ở trạng thái Chờ khám!";
             }
         }
         header("Location: index.php?page=luotkham");

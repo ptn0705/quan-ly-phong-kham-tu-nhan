@@ -87,7 +87,7 @@ CREATE TABLE `luotkham` (
   `TrieuChung` text DEFAULT NULL,
   `ChanDoan` text DEFAULT NULL,
   `GiaKham` decimal(12,2) NOT NULL DEFAULT 0.00,
-  `TrangThaiLK` enum('ChoKham','ChoThanhToan','HoanTat') NOT NULL DEFAULT 'ChoKham',
+  `TrangThaiLK` enum('ChoKham','ChoThanhToan','HoanTat', 'DaHuy') NOT NULL DEFAULT 'ChoKham',
   `MaBN` char(10) NOT NULL,
   `MaPK` char(10) NOT NULL,
   `MaDV` char(10) NOT NULL,
