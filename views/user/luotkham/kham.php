@@ -59,7 +59,7 @@ $canEdit  = ($isBacSi && !$isLocked);
             <?php endif; ?>
         </div>
 
-        <form method="POST" action="index.php?page=luotkham&action=save_kham">
+        <form id="formKhamLamSang" method="POST" action="index.php?page=luotkham&action=save_kham">
             <input type="hidden" name="MaLK" value="<?= htmlspecialchars($lk['MaLK'] ?? '') ?>">
             <div class="row g-3">
                 <div class="col-md-6">
@@ -71,18 +71,6 @@ $canEdit  = ($isBacSi && !$isLocked);
                     <textarea name="ChanDoan" class="form-control" rows="3" placeholder="Nhập kết luận chẩn đoán và lời dặn..." <?= $canEdit ? '' : 'readonly' ?>><?= htmlspecialchars($lk['ChanDoan'] ?? '') ?></textarea>
                 </div>
             </div>
-
-            <?php if ($canEdit): ?>
-            <div class="mt-3 d-flex justify-content-end gap-2">
-                <button type="submit" name="TrangThaiLK" value="ChoKham" class="btn btn-outline-primary fw-semibold">
-                    <i class="bi bi-save me-1"></i> Lưu tạm phiếu khám
-                </button>
-                <button type="submit" name="TrangThaiLK" value="ChoThanhToan" class="btn btn-success fw-bold"
-                        onclick="return confirm('Xác nhận hoàn thành khám bệnh để chuyển sang bộ phận Thu ngân thanh toán?');">
-                    <i class="bi bi-check2-all me-1"></i> Hoàn thành khám & Chuyển thu ngân
-                </button>
-            </div>
-            <?php endif; ?>
         </form>
     </div>
 </div>
@@ -103,7 +91,7 @@ $canEdit  = ($isBacSi && !$isLocked);
                             <option value="">-- Chọn dịch vụ cận lâm sàng --</option>
                             <?php foreach ($dsCanLamSang as $dv): ?>
                                 <option value="<?= htmlspecialchars($dv['MaDV']) ?>">
-                                    <?= htmlspecialchars($dv['TenDV']) ?> (<?= number_format($dv['DonGia'], 0, ',', '.') ?> đ)
+                                    <?= htmlspecialchars($dv['TenDV']) ?> (<?= number_format((float)($dv['DonGiaDV'] ?? $dv['GiaDV'] ?? $dv['DonGia'] ?? 0), 0, ',', '.') ?> đ)
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -135,7 +123,7 @@ $canEdit  = ($isBacSi && !$isLocked);
                                     <tr>
                                         <td>
                                             <div class="fw-semibold"><?= htmlspecialchars($ct['TenDV']) ?></div>
-                                            <small class="text-muted"><?= number_format($ct['DonGia'], 0, ',', '.') ?> đ</small>
+                                            <small class="text-muted"><?= number_format((float)$ct['DonGia'], 0, ',', '.') ?> đ</small>
                                         </td>
                                         <td class="text-center"><?= (int)$ct['SoLuong'] ?></td>
                                         <td>
@@ -217,7 +205,7 @@ $canEdit  = ($isBacSi && !$isLocked);
                                     <tr>
                                         <td>
                                             <div class="fw-semibold"><?= htmlspecialchars($ct['TenThuoc']) ?> <small class="text-muted">(<?= htmlspecialchars($ct['MaThuoc']) ?>)</small></div>
-                                            <small class="text-muted">HSD: <?= date('d/m/Y', strtotime($ct['HanSuDung'])) ?> — <?= number_format($ct['DonGiaBan'], 0, ',', '.') ?> đ/<?= htmlspecialchars($ct['DonViTinh']) ?></small>
+                                            <small class="text-muted">HSD: <?= date('d/m/Y', strtotime($ct['HanSuDung'])) ?> — <?= number_format((float)$ct['DonGiaBan'], 0, ',', '.') ?> đ/<?= htmlspecialchars($ct['DonViTinh']) ?></small>
                                         </td>
                                         <td class="text-center fw-bold"><?= (int)$ct['SoLuongKe'] ?></td>
                                         <td><?= htmlspecialchars($ct['LieuDung'] ?? '') ?></td>
@@ -238,5 +226,20 @@ $canEdit  = ($isBacSi && !$isLocked);
         </div>
     </div>
 </div>
+
+<!-- Thanh chốt phiếu khám ở cuối trang -->
+<?php if ($canEdit): ?>
+<div class="card shadow-sm border-0 mt-4">
+    <div class="card-body d-flex justify-content-end gap-2">
+        <button type="submit" form="formKhamLamSang" name="TrangThaiLK" value="ChoKham" class="btn btn-outline-primary fw-semibold">
+            <i class="bi bi-save me-1"></i> Lưu tạm phiếu khám
+        </button>
+        <button type="submit" form="formKhamLamSang" name="TrangThaiLK" value="ChoThanhToan" class="btn btn-success fw-bold"
+                onclick="return confirm('Xác nhận hoàn thành khám bệnh để chuyển sang bộ phận Thu ngân thanh toán?');">
+            <i class="bi bi-check2-all me-1"></i> Hoàn thành khám & Chuyển thu ngân
+        </button>
+    </div>
+</div>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/../../layouts/user_footer.php'; ?>
