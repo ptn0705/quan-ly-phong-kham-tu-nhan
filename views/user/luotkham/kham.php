@@ -86,6 +86,8 @@ $canEdit  = ($isBacSi && !$isLocked);
                 <?php if ($canEdit): ?>
                 <form method="POST" action="index.php?page=luotkham&action=add_dv" class="row g-2 mb-3">
                     <input type="hidden" name="MaLK" value="<?= htmlspecialchars($lk['MaLK'] ?? '') ?>">
+                    <input type="hidden" name="TrieuChung" class="sync-trieuchung">
+                    <input type="hidden" name="ChanDoan" class="sync-chandoan">
                     <div class="col-7">
                         <select name="MaDV" class="form-select form-select-sm" required>
                             <option value="">-- Chọn dịch vụ cận lâm sàng --</option>
@@ -131,6 +133,8 @@ $canEdit  = ($isBacSi && !$isLocked);
                                                 <form method="POST" action="index.php?page=luotkham&action=save_kq_dv" class="d-flex gap-1">
                                                     <input type="hidden" name="MaLK" value="<?= htmlspecialchars($lk['MaLK'] ?? '') ?>">
                                                     <input type="hidden" name="MaDV" value="<?= htmlspecialchars($ct['MaDV']) ?>">
+                                                    <input type="hidden" name="TrieuChung" class="sync-trieuchung">
+                                                    <input type="hidden" name="ChanDoan" class="sync-chandoan">
                                                     <input type="text" name="KetQua" class="form-control form-control-sm" placeholder="Nhập kết quả..." value="<?= htmlspecialchars($ct['KetQua'] ?? '') ?>">
                                                     <button type="submit" class="btn btn-sm btn-outline-success">Lưu</button>
                                                 </form>
@@ -165,6 +169,8 @@ $canEdit  = ($isBacSi && !$isLocked);
                 <?php if ($canEdit): ?>
                 <form method="POST" action="index.php?page=luotkham&action=add_thuoc" class="row g-2 mb-3">
                     <input type="hidden" name="MaLK" value="<?= htmlspecialchars($lk['MaLK'] ?? '') ?>">
+                    <input type="hidden" name="TrieuChung" class="sync-trieuchung">
+                    <input type="hidden" name="ChanDoan" class="sync-chandoan">
                     <div class="col-12">
                         <select name="MaThuoc" class="form-select form-select-sm" required>
                             <option value="">-- Chọn lô thuốc --</option>
@@ -179,7 +185,7 @@ $canEdit  = ($isBacSi && !$isLocked);
                         <input type="number" name="SoLuongKe" class="form-control form-control-sm" value="10" min="1" placeholder="SL" required>
                     </div>
                     <div class="col-6">
-                        <input type="text" name="LieuDung" class="form-control form-control-sm" placeholder="">
+                        <input type="text" name="LieuDung" class="form-control form-control-sm" placeholder="VD: Sáng 1 viên, tối 1 viên sau ăn">
                     </div>
                     <div class="col-3">
                         <button type="submit" class="btn btn-sm btn-success w-100 fw-semibold">+ Kê thuốc</button>
@@ -240,6 +246,17 @@ $canEdit  = ($isBacSi && !$isLocked);
         </button>
     </div>
 </div>
+
+<script>
+document.addEventListener('submit', function () {
+    const tc = document.querySelector('textarea[name="TrieuChung"]');
+    const cd = document.querySelector('textarea[name="ChanDoan"]');
+    if (!tc || !cd) return;
+
+    document.querySelectorAll('.sync-trieuchung').forEach(el => el.value = tc.value);
+    document.querySelectorAll('.sync-chandoan').forEach(el => el.value = cd.value);
+});
+</script>
 <?php endif; ?>
 
 <?php require_once __DIR__ . '/../../layouts/user_footer.php'; ?>

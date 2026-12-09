@@ -47,19 +47,21 @@ class LuotKhamController {
                     header("Location: index.php?page=luotkham");
                     exit;
                 }
-                 $today   = date('Y-m-d');
-                 $maxDate = date('Y-m-d', strtotime('+30 days'));
+
+                $today   = date('Y-m-d');
+                $maxDate = date('Y-m-d', strtotime('+30 days'));
 
                 if ($ngayKham < $today) {
-                     $_SESSION['err_msg'] = "Ngày khám không được nhỏ hơn ngày hiện tại (" . date('d/m/Y') . ")!";
-                     header("Location: index.php?page=luotkham");
-                     exit;
+                    $_SESSION['err_msg'] = "Ngày khám không được nhỏ hơn ngày hiện tại (" . date('d/m/Y') . ")!";
+                    header("Location: index.php?page=luotkham");
+                    exit;
                 }
                 if ($ngayKham > $maxDate) {
                     $_SESSION['err_msg'] = "Hệ thống chỉ hỗ trợ đặt lịch khám trước tối đa 30 ngày!";
                     header("Location: index.php?page=luotkham");
                     exit;
                 }
+
                 $res = $this->model->create([
                     'MaBN'       => $maBN,
                     'MaPK'       => $maPK,
@@ -81,7 +83,7 @@ class LuotKhamController {
         exit;
     }
 
-    // Hủy (xóa) lượt khám đang chờ
+    // Hủy mềm lượt khám đang chờ
     public function cancel() {
         $id = trim($_GET['id'] ?? '');
         if ($id !== '') {
@@ -123,6 +125,16 @@ class LuotKhamController {
         require_once __DIR__ . '/../views/user/luotkham/kham.php';
     }
 
+    // Tự động lưu nháp Triệu chứng & Chẩn đoán khi bác sĩ thao tác chỉ định/kê đơn
+    private function autoSaveDraft($maLK) {
+        if ($maLK !== '' && (isset($_POST['TrieuChung']) || isset($_POST['ChanDoan']))) {
+            $maBacSi    = $_SESSION['user']['MaND'] ?? '';
+            $trieuChung = $_POST['TrieuChung'] ?? '';
+            $chanDoan   = $_POST['ChanDoan'] ?? '';
+            $this->model->updateKhamBenh($maLK, $maBacSi, $trieuChung, $chanDoan, 'ChoKham');
+        }
+    }
+
     // Lưu kết quả khám lâm sàng
     public function saveKham() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -149,23 +161,25 @@ class LuotKhamController {
 
     // Thêm chỉ định dịch vụ cận lâm sàng
     public function addDichVu() {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $maLK    = trim($_POST['MaLK'] ?? '');
-        $maDV    = trim($_POST['MaDV'] ?? '');
-        $soLuong = max(1, (int)($_POST['SoLuong'] ?? 1));
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $maLK    = trim($_POST['MaLK'] ?? '');
+            $maDV    = trim($_POST['MaDV'] ?? '');
+            $soLuong = max(1, (int)($_POST['SoLuong'] ?? 1));
 
-        if ($maLK !== '' && $maDV !== '') {
-            try {
-                $this->model->addChiTietDichVu($maLK, $maDV, $soLuong);
-                $_SESSION['success_msg'] = "Đã thêm chỉ định dịch vụ cận lâm sàng!";
-            } catch (Exception $e) {
-                $_SESSION['err_msg'] = $e->getMessage();
+            if ($maLK !== '' && $maDV !== '') {
+                try {
+                    $this->autoSaveDraft($maLK);
+                    $this->model->addChiTietDichVu($maLK, $maDV, $soLuong);
+                    $_SESSION['success_msg'] = "Đã thêm chỉ định dịch vụ cận lâm sàng!";
+                } catch (Exception $e) {
+                    $_SESSION['err_msg'] = $e->getMessage();
+                }
             }
         }
+        header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($_POST['MaLK'] ?? ''));
+        exit;
     }
-    header("Location: index.php?page=luotkham&action=kham&id=" . urlencode($_POST['MaLK'] ?? ''));
-    exit;
-}
+
     // Cập nhật kết quả cận lâm sàng
     public function saveKetQuaDV() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -173,6 +187,7 @@ class LuotKhamController {
             $maDV   = trim($_POST['MaDV'] ?? '');
             $ketQua = $_POST['KetQua'] ?? '';
 
+            $this->autoSaveDraft($maLK);
             $this->model->updateKetQuaDichVu($maLK, $maDV, $ketQua);
             $_SESSION['success_msg'] = "Đã cập nhật kết quả cận lâm sàng!";
         }
@@ -201,6 +216,7 @@ class LuotKhamController {
             $lieuDung  = $_POST['LieuDung'] ?? '';
 
             try {
+                $this->autoSaveDraft($maLK);
                 $this->model->addThuocVaoDon($maLK, $maThuoc, $soLuongKe, $lieuDung);
                 $_SESSION['success_msg'] = "Đã kê thuốc vào đơn và trừ tồn kho!";
             } catch (Exception $e) {
