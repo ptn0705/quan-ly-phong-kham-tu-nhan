@@ -83,7 +83,6 @@ class LuotKhamModel {
     }
 
     // Lễ tân tiếp nhận lượt khám mới
-    // Lễ tân tiếp nhận lượt khám mới
     public function create($data) {
         $stmtDv = $this->conn->prepare("SELECT * FROM dichvu WHERE MaDV = ?");
         $stmtDv->execute([$data['MaDV']]);
@@ -140,10 +139,37 @@ class LuotKhamModel {
         ]);
     }
 
-    // Hủy (xóa) lượt khám đang ở trạng thái ChoKham
+    // Hủy mềm lượt khám đang ở trạng thái ChoKham và hoàn trả tồn kho nếu đã kê thuốc
     public function cancelVisit($maLK) {
-        $stmt = $this->conn->prepare("UPDATE luotkham SET TrangThaiLK = 'DaHuy' WHERE MaLK = ? AND TrangThaiLK = 'ChoKham'");
-        return $stmt->execute([$maLK]);
+        $this->conn->beginTransaction();
+        try {
+            $stmtUpd = $this->conn->prepare("UPDATE luotkham SET TrangThaiLK = 'DaHuy' WHERE MaLK = ? AND TrangThaiLK = 'ChoKham'");
+            $stmtUpd->execute([$maLK]);
+
+            if ($stmtUpd->rowCount() === 0) {
+                $this->conn->rollBack();
+                return false;
+            }
+
+            $dsThuocDaKe = $this->getChiTietDonThuoc($maLK);
+            if (!empty($dsThuocDaKe)) {
+                $stmtHoanKho = $this->conn->prepare("UPDATE thuoc SET SoLuongTon = SoLuongTon + ? WHERE MaThuoc = ?");
+                foreach ($dsThuocDaKe as $ct) {
+                    $soLuongHoan = (int)($ct['SoLuongKe'] ?? 0);
+                    if ($soLuongHoan > 0 && !empty($ct['MaThuoc'])) {
+                        $stmtHoanKho->execute([$soLuongHoan, $ct['MaThuoc']]);
+                    }
+                }
+            }
+
+            $this->conn->commit();
+            return true;
+        } catch (Exception $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            throw $e;
+        }
     }
 
     // Lấy lịch sử lượt khám trước của một bệnh nhân (dùng cho tái khám MaLKTruoc)
@@ -199,30 +225,29 @@ class LuotKhamModel {
 
     // Thêm chỉ định dịch vụ cận lâm sàng (bảng chitiet_dichvu lưu vào cột DonGia)
     public function addChiTietDichVu($maLK, $maDV, $soLuong = 1) {
-    $stmtDv = $this->conn->prepare("SELECT * FROM dichvu WHERE MaDV = ? AND TrangThai = 1");
-    $stmtDv->execute([$maDV]);
-    $dv = $stmtDv->fetch();
+        $stmtDv = $this->conn->prepare("SELECT * FROM dichvu WHERE MaDV = ? AND TrangThai = 1");
+        $stmtDv->execute([$maDV]);
+        $dv = $stmtDv->fetch();
 
-    if (!$dv) {
-        throw new Exception("Dịch vụ được chọn không tồn tại hoặc đã ngừng hoạt động!");
+        if (!$dv) {
+            throw new Exception("Dịch vụ được chọn không tồn tại hoặc đã ngừng hoạt động!");
+        }
+        if (($dv['LoaiDV'] ?? '') === 'KhamBenh') {
+            throw new Exception("Không thể chỉ định dịch vụ khám lâm sàng ({$dv['TenDV']}) vào mục cận lâm sàng!");
+        }
+
+        $donGia = (float)($dv['DonGiaDV'] ?? $dv['GiaDV'] ?? $dv['DonGia'] ?? 0);
+
+        $stmtCheck = $this->conn->prepare("SELECT SoLuong FROM chitiet_dichvu WHERE MaLK = ? AND MaDV = ?");
+        $stmtCheck->execute([$maLK, $maDV]);
+        if ($stmtCheck->fetch()) {
+            $stmtUpd = $this->conn->prepare("UPDATE chitiet_dichvu SET SoLuong = SoLuong + ? WHERE MaLK = ? AND MaDV = ?");
+            return $stmtUpd->execute([(int)$soLuong, $maLK, $maDV]);
+        }
+
+        $stmtIns = $this->conn->prepare("INSERT INTO chitiet_dichvu (MaLK, MaDV, SoLuong, DonGia, KetQua) VALUES (?, ?, ?, ?, NULL)");
+        return $stmtIns->execute([$maLK, $maDV, (int)$soLuong, $donGia]);
     }
-    if (($dv['LoaiDV'] ?? '') === 'KhamBenh') {
-        throw new Exception("Không thể chỉ định dịch vụ khám lâm sàng ({$dv['TenDV']}) vào mục cận lâm sàng!");
-    }
-
-    $donGia = (float)($dv['DonGiaDV'] ?? $dv['GiaDV'] ?? $dv['DonGia'] ?? 0);
-
-    $stmtCheck = $this->conn->prepare("SELECT SoLuong FROM chitiet_dichvu WHERE MaLK = ? AND MaDV = ?");
-    $stmtCheck->execute([$maLK, $maDV]);
-    if ($stmtCheck->fetch()) {
-        $stmtUpd = $this->conn->prepare("UPDATE chitiet_dichvu SET SoLuong = SoLuong + ? WHERE MaLK = ? AND MaDV = ?");
-        return $stmtUpd->execute([(int)$soLuong, $maLK, $maDV]);
-    }
-
-    $stmtIns = $this->conn->prepare("INSERT INTO chitiet_dichvu (MaLK, MaDV, SoLuong, DonGia, KetQua) VALUES (?, ?, ?, ?, NULL)");
-    return $stmtIns->execute([$maLK, $maDV, (int)$soLuong, $donGia]);
-}
-    
 
     public function updateKetQuaDichVu($maLK, $maDV, $ketQua) {
         $stmt = $this->conn->prepare("UPDATE chitiet_dichvu SET KetQua = ? WHERE MaLK = ? AND MaDV = ?");

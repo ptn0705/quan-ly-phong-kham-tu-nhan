@@ -87,12 +87,14 @@ class LuotKhamController {
     public function cancel() {
         $id = trim($_GET['id'] ?? '');
         if ($id !== '') {
-            $lk = $this->model->getById($id);
-            if ($lk && $lk['TrangThaiLK'] === 'ChoKham') {
-                $this->model->cancelVisit($id);
-                $_SESSION['success_msg'] = "Đã chuyển lượt khám ($id) sang trạng thái Đã hủy!";
-            } else {
-                $_SESSION['err_msg'] = "Chỉ có thể hủy lượt khám đang ở trạng thái Chờ khám!";
+            try {
+                if ($this->model->cancelVisit($id)) {
+                    $_SESSION['success_msg'] = "Đã hủy lượt khám ($id) và hoàn trả tồn kho thuốc (nếu có)!";
+                } else {
+                    $_SESSION['err_msg'] = "Chỉ có thể hủy lượt khám đang ở trạng thái Chờ khám!";
+                }
+            } catch (Exception $e) {
+                $_SESSION['err_msg'] = "Lỗi khi hủy lượt khám: " . $e->getMessage();
             }
         }
         header("Location: index.php?page=luotkham");
