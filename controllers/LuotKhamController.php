@@ -11,7 +11,8 @@ class LuotKhamController {
     // Danh sách lượt khám & Form tiếp nhận (Lễ tân)
     public function index() {
         try {
-            $ngayKham     = $_GET['ngay'] ?? date('Y-m-d');
+            $role         = $_SESSION['user']['VaiTro'] ?? '';
+            $ngayKham     = ($role === 'LeTan') ? '' : ($_GET['ngay'] ?? date('Y-m-d'));
             $maPK         = $_GET['mapk'] ?? '';
             $trangThai    = $_GET['trangthai'] ?? '';
             $keyword      = trim($_GET['keyword'] ?? '');
@@ -70,7 +71,7 @@ class LuotKhamController {
                 ]);
 
                 $_SESSION['success_msg'] = "Tiếp nhận thành công ({$res['MaLK']}) — Số thứ tự khám: #{$res['SoThuTu']}!";
-                header("Location: index.php?page=luotkham&ngay=" . urlencode($ngayKham));
+                header("Location: index.php?page=luotkham");
                 exit;
             } catch (PDOException $e) {
                 $_SESSION['err_msg'] = "Lỗi khi tiếp nhận lượt khám: " . $e->getMessage();
