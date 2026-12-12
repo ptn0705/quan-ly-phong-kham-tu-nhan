@@ -1,4 +1,5 @@
 <?php
+date_default_timezone_set('Asia/Ho_Chi_Minh');
 class Database {
     public function getConnection() {
         $isLocal = in_array($_SERVER['HTTP_HOST'] ?? '', ['localhost', 'localhost:3000', 'localhost:8888', '127.0.0.1']);
