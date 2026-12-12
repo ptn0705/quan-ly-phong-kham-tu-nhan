@@ -32,11 +32,13 @@
                   </li>
                 <?php endif; ?>
 
-                <?php if ($role === 'ThuNgan'): ?>
-                  <li class="nav-item">
-                    <a class="nav-link" href="index.php?page=hoadon">Hóa đơn</a>
-                  </li>
-                <?php endif; ?>
+               <?php if (($_SESSION['user']['VaiTro'] ?? '') === 'ThuNgan'): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= (($page ?? '') === 'hoadon') ? 'active fw-bold' : '' ?>" href="index.php?page=hoadon">
+                            Hóa đơn
+                        </a>
+                   </li>
+               <?php endif; ?>
             </ul>
             <div class="d-flex align-items-center text-white gap-3">
                 <span class="small">

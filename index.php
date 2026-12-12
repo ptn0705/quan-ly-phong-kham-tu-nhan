@@ -155,11 +155,19 @@ switch ($page) {
         break;
 
     case 'hoadon':
-        $pageTitle = 'Quản lý Hóa đơn';
-        require_once 'views/layouts/user_header.php';
-        echo '<div class="alert alert-info">Chức năng Quản lý Hóa đơn đang được hoàn thiện.</div>';
-        require_once 'views/layouts/user_footer.php';
-        break;
+        require_once __DIR__ . '/controllers/HoaDonController.php';
+        $controller = new HoaDonController($pdo);
+        $action = $_GET['action'] ?? '';
+        if ($action === 'create') {
+            $controller->create();
+        } elseif ($action === 'detail') {
+            $controller->detail();
+        } elseif ($action === 'pay') {
+            $controller->pay();
+        } else {
+            $controller->index();
+        }
+         break;
 
     // --- GIAO DIỆN QUẢN TRỊ (ADMIN) ---
     case 'admin_dashboard':
